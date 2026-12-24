@@ -9551,8 +9551,8 @@ impl Workspace {
                 bottom.push(row.into_any_element());
             }
         }
-        // what fills the drive Windows is on, right above the bin it goes to
-        {
+        // what fills the drive Windows is on, right above the bin it goes to (not in an Open / Save window)
+        if self.picker.is_none() {
             let drive = Location::DiskUsage(crate::cleanup_view::system_drive());
             let here = cur == drive;
             let row = self.sidebar_item("sb-cleanup".into(), L::Eraser, p.text_secondary, t!("Yer aç").into(), drive, here, false, None, p, cx, &[]);

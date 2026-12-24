@@ -18,12 +18,17 @@ use std::process::{Command, ExitCode};
 fn main() -> ExitCode {
     let Ok(me) = std::env::current_exe() else { return ExitCode::FAILURE };
     let update = me.with_file_name("Update.exe");
-    if !update.exists() {
-        return ExitCode::FAILURE;
-    }
     // (no console window for Update.exe: it is a console program)
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    match Command::new(&update).arg("start").arg("--").args(std::env::args_os().skip(1)).creation_flags(CREATE_NO_WINDOW).spawn() {
+    let mut start = if update.exists() {
+        let mut c = Command::new(&update);
+        c.arg("start").arg("--");
+        c
+    } else {
+        // Files, the personal build, has no updater: the program itself
+        Command::new(me.with_file_name("current").join("rustyfiles.exe"))
+    };
+    match start.args(std::env::args_os().skip(1)).creation_flags(CREATE_NO_WINDOW).spawn() {
         Ok(child) => {
             // the app's window may come to the front: it was the user who started this
             let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(child.id()) };

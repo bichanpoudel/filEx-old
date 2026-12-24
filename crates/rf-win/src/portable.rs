@@ -114,12 +114,12 @@ pub fn data_dir() -> Option<PathBuf> {
     .clone()
 }
 
-/// The portable copy's own launcher, `<root>\rustyfiles.exe`: Velopack's stub beside `current\`, which an update leaves where it is.
+/// The portable copy's own launcher, `<root>\Files.exe` (rf-launcher), beside `current\`.
 /// `None` for an installed copy, or a portable folder without one.
 pub fn launcher() -> Option<PathBuf> {
     data_dir()?;
     let exe = std::env::current_exe().ok()?;
-    let stub = exe.parent()?.parent()?.join(exe.file_name()?);
+    let stub = exe.parent()?.parent()?.join("Files.exe");
     stub.is_file().then_some(stub)
 }
 

@@ -9551,6 +9551,17 @@ impl Workspace {
                 bottom.push(row.into_any_element());
             }
         }
+        // what fills the drive Windows is on, right above the bin it goes to
+        {
+            let drive = Location::DiskUsage(crate::cleanup_view::system_drive());
+            let here = cur == drive;
+            let row = self.sidebar_item("sb-cleanup".into(), L::Eraser, p.text_secondary, t!("Yer aç").into(), drive, here, false, None, p, cx, &[]);
+            if bin_layout.recycle_in_list {
+                col = col.child(row);
+            } else {
+                bottom.push(row.into_any_element());
+            }
+        }
         // (it can be left out, Settings › Appearance › Sidebar sections: discussion 720)
         if bin_layout.recycle_in_list || bin_layout.recycle_at_bottom {
             let row = self.sidebar_item(

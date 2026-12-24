@@ -15,6 +15,7 @@ use rf_core::format;
 use rf_core::treemap::{Rect, squarify};
 use rf_win::diskusage::{DiskScan, DiskTree, Metric};
 
+use crate::cleanup_view::{CleanupView, Page, is_drive_root};
 use crate::fluent_menu::{self, Item, Menu, MenuIcon};
 use crate::icons;
 use crate::t;
@@ -31,7 +32,8 @@ const NEST_MIN: (f32, f32) = (70., 46.);
 
 /// Tab and breadcrumb title: "Disk kullanımı — Windows".
 pub fn title(root: &std::path::Path) -> String {
-    format!("{} — {}", t!("Disk kullanımı"), rf_core::history::display_name(root))
+    let what = if is_drive_root(root) { t!("Yer aç") } else { t!("Disk kullanımı") };
+    format!("{what} — {}", rf_core::history::display_name(root))
 }
 
 pub enum DiskEvent {
@@ -46,11 +48,15 @@ pub enum DiskEvent {
 
 impl EventEmitter<DiskEvent> for DiskUsageView {}
 
-/// The page's two tabs: where the space goes, and the files that are there twice (issue 1378).
+/// The page's tabs: what could go (large files, old downloads, files that are there twice: issue 1378), the space per kind, and
+/// the map of where the space goes.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
-    Usage,
+    Large,
+    OldDownloads,
     Duplicates,
+    Kinds,
+    Usage,
 }
 
 /// One drawn rectangle of the treemap.
@@ -70,6 +76,10 @@ pub struct DiskUsageView {
     /// (shared: the Duplicates tab's search reads it on its own thread)
     tree: Option<Arc<DiskTree>>,
     tab: Tab,
+    cleanup: Option<Entity<CleanupView>>,
+    _cleanup_sub: Option<Subscription>,
+    /// Goes up whenever the tree is another one or lost something: the clean-up tabs then make their lists again.
+    stamp: u64,
     dupes: Option<Entity<crate::disk_dupes::DupesView>>,
     _dupes_sub: Option<Subscription>,
     cur: u32,
@@ -91,13 +101,17 @@ pub struct DiskUsageView {
 
 impl DiskUsageView {
     pub fn new(root: PathBuf, cx: &mut Context<Self>) -> Self {
+        let start = if is_drive_root(&root) { Tab::Large } else { Tab::Usage };
         let mut this = Self {
             // on a spinning NTFS disk with the administrator switch on, the file table comes first (#1155); the walk is the fallback
             scan: Some(DiskScan::start_with(root.clone(), crate::admin_helper::fast_tree)),
             root,
             progress: (0, 0),
             tree: None,
-            tab: Tab::Usage,
+            tab: start,
+            cleanup: None,
+            _cleanup_sub: None,
+            stamp: 0,
             dupes: None,
             _dupes_sub: None,
             cur: 0,
@@ -154,6 +168,7 @@ impl DiskUsageView {
                         // (after F5, the folder that was on screen, if it is still there)
                         v.cur = v.reopen.take().and_then(|p| t.find(&p)).unwrap_or(0);
                         v.tree = Some(Arc::new(t));
+                        v.stamp += 1;
                         v.scan = None;
                         v.refresh_kids();
                         cx.notify();
@@ -175,6 +190,39 @@ impl DiskUsageView {
     pub(crate) fn search_target(&self) -> Option<(Arc<DiskTree>, u32, PathBuf)> {
         let t = self.tree.as_ref()?;
         Some((t.clone(), self.cur, t.path(self.cur)))
+    }
+
+    pub(crate) fn stamp(&self) -> u64 {
+        self.stamp
+    }
+
+    /// The clean-up view went to its large files by itself (a kind was clicked): the tabs follow.
+    pub(crate) fn large_shown(&mut self, cx: &mut Context<Self>) {
+        self.tab = Tab::Large;
+        cx.notify();
+    }
+
+    /// The view of the clean-up tabs, made when one of them is first drawn.
+    fn cleanup_view(&mut self, cx: &mut Context<Self>) -> Option<Entity<CleanupView>> {
+        let page = match self.tab {
+            Tab::Large => Page::Large,
+            Tab::OldDownloads => Page::OldDownloads,
+            Tab::Kinds => Page::Kinds,
+            Tab::Duplicates | Tab::Usage => return None,
+        };
+        if self.cleanup.is_none() {
+            let me = cx.entity().downgrade();
+            let view = cx.new(|_| CleanupView::new(me, page));
+            self._cleanup_sub = Some(cx.subscribe(&view, |_, _, ev: &DiskEvent, cx| {
+                if let DiskEvent::ShowInFolder(p) = ev {
+                    cx.emit(DiskEvent::ShowInFolder(p.clone()));
+                }
+            }));
+            self.cleanup = Some(view);
+        }
+        let view = self.cleanup.clone()?;
+        view.update(cx, |v, cx| v.show(page, cx));
+        Some(view)
     }
 
     fn set_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
@@ -307,6 +355,7 @@ impl DiskUsageView {
             }
             t.remove(id);
         }
+        self.stamp += 1;
         self.ahead.clear();
         self.selected = None;
         self.hover = None;
@@ -421,6 +470,7 @@ fn count(n: u64) -> String {
 impl Render for DiskUsageView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::for_window(window);
+        let cleanup = if self.tree.is_some() { self.cleanup_view(cx) } else { None };
         let Some(t) = self.tree.as_ref() else {
             return self.render_scanning(&p).into_any_element();
         };
@@ -507,8 +557,11 @@ impl Render for DiskUsageView {
             .p_0p5()
             .rounded(theme::RADIUS_SM)
             .bg(p.pressed)
-            .child(tab_seg("t-usage", t!("Kullanım"), Tab::Usage))
-            .child(tab_seg("t-dupes", t!("Kopyalar"), Tab::Duplicates));
+            .child(tab_seg("t-large", t!("Büyük dosyalar"), Tab::Large))
+            .child(tab_seg("t-old", t!("Eski indirilenler"), Tab::OldDownloads))
+            .child(tab_seg("t-dupes", t!("Kopyalar"), Tab::Duplicates))
+            .child(tab_seg("t-kinds", t!("Türe göre"), Tab::Kinds))
+            .child(tab_seg("t-usage", t!("Harita"), Tab::Usage));
         let summary = format!(
             "{} · {}",
             format::size(t.weight(cur, metric)),
@@ -534,10 +587,9 @@ impl Render for DiskUsageView {
                     .child(seg("m-logical", t!("Boyut"), Metric::Logical))
                     .child(seg("m-disk", t!("Diskteki boyut"), Metric::OnDisk)),
             ));
-        // the Duplicates tab: the same header (its path is the folder searched), the tab's own view below
-        if tab == Tab::Duplicates
-            && let Some(d) = self.dupes.clone()
-        {
+        // the other tabs: the same header (its path is the folder they look in), the tab's own view below
+        let other: Option<AnyView> = if tab == Tab::Duplicates { self.dupes.clone().map(Into::into) } else { cleanup.map(Into::into) };
+        if let Some(d) = other {
             return v_flex()
                 .size_full()
                 .on_mouse_down(MouseButton::Navigate(NavigationDirection::Back), cx.listener(|v, _: &MouseDownEvent, _, cx| if v.can_back() { v.back(cx); cx.stop_propagation(); }))

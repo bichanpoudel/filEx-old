@@ -21,7 +21,7 @@ use crate::theme::{self, Palette};
 
 const ROW_H: f32 = 30.;
 
-fn unchanged_after_confirmation(
+pub(crate) fn unchanged_after_confirmation(
     ticked: Vec<(PathBuf, u64, u64, u64)>,
     unchanged: impl Fn(&Path, u64, u64) -> bool,
 ) -> (Vec<(PathBuf, u64, u64, u64)>, usize) {
@@ -362,7 +362,7 @@ pub(crate) fn may_tick(ticks: &[bool], i: usize) -> bool {
     ticks.iter().enumerate().any(|(j, &on)| j != i && !on)
 }
 
-fn btn(id: &'static str, p: &Palette, label: impl Into<SharedString>, primary: bool, enabled: bool) -> Stateful<Div> {
+pub(crate) fn btn(id: &'static str, p: &Palette, label: impl Into<SharedString>, primary: bool, enabled: bool) -> Stateful<Div> {
     div()
         .id(id)
         .h(px(30.))

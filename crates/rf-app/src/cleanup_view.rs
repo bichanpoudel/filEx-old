@@ -3,7 +3,7 @@
 //! the page has already scanned. Nothing is ticked to begin with, and what the person ticks goes to the Recycle Bin the way the
 //! Duplicates tab sends it: asked first, each file checked again right before, nothing moved when a drive has no bin.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -125,21 +125,25 @@ struct Loaded {
     space: Option<(u64, u64)>,
 }
 
-/// What is ticked, by path. A new question (another tab, size or kind) starts with nothing ticked, so a file that is no longer on
+/// What is ticked: the path, with the size and time the file was listed with, so that a tick never stands for another content. A new question (another tab, size or kind) starts with nothing ticked, so a file that is no longer on
 /// screen can never go with the others; the same question asked again (after a scan or a deletion) keeps what is still listed.
 #[derive(Default)]
-struct Ticks(HashSet<PathBuf>);
+struct Ticks(HashMap<PathBuf, (u64, u64)>);
 
 impl Ticks {
-    fn toggle(&mut self, p: &Path) {
-        if !self.0.remove(p) {
-            self.0.insert(p.to_path_buf());
+    fn has(&self, f: &Found) -> bool {
+        self.0.get(&f.path) == Some(&(f.size, f.modified))
+    }
+
+    fn toggle(&mut self, f: &Found) {
+        if self.0.remove(&f.path).is_none() {
+            self.0.insert(f.path.clone(), (f.size, f.modified));
         }
     }
 
     fn listed(&mut self, files: &[Found]) {
-        let now: HashSet<&Path> = files.iter().map(|f| f.path.as_path()).collect();
-        self.0.retain(|p| now.contains(p.as_path()));
+        let now: HashMap<&Path, (u64, u64)> = files.iter().map(|f| (f.path.as_path(), (f.size, f.modified))).collect();
+        self.0.retain(|p, seen| now.get(p.as_path()) == Some(seen));
     }
 }
 
@@ -252,12 +256,12 @@ impl CleanupView {
     }
 
     fn ticked(&self) -> Vec<(PathBuf, u64, u64, u64)> {
-        self.files.iter().filter(|f| self.ticks.0.contains(&f.path)).map(|f| (f.path.clone(), f.size, f.modified, f.size)).collect()
+        self.files.iter().filter(|f| self.ticks.has(f)).map(|f| (f.path.clone(), f.size, f.modified, f.size)).collect()
     }
 
     fn tick_all(&mut self, cx: &mut Context<Self>) {
         if self.ticks.0.is_empty() {
-            self.ticks.0 = self.files.iter().map(|f| f.path.clone()).collect();
+            self.ticks.0 = self.files.iter().map(|f| (f.path.clone(), (f.size, f.modified))).collect();
         } else {
             self.ticks.0.clear();
         }
@@ -295,6 +299,10 @@ impl CleanupView {
             let _ = this.update(cx, |v, cx| {
                 v.checking = false;
                 v.note = Self::left_alone(changed);
+                if changed > 0 {
+                    // listed again as they are now, no longer ticked
+                    v.asked = None;
+                }
                 cx.notify();
                 if same.is_empty() {
                     return;
@@ -320,7 +328,10 @@ impl CleanupView {
                             let paths: Vec<PathBuf> = same.into_iter().map(|(p, ..)| p).collect();
                             cx.update(|cx| {
                                 let _ = me.update(cx, |v, cx| {
-                                    v.note = Self::left_alone(changed);
+                                    // (what the first check said stays when this one has nothing to add)
+                                    if changed > 0 {
+                                        v.note = Self::left_alone(changed);
+                                    }
                                     v.files.retain(|f| !paths.contains(&f.path));
                                     let files = std::mem::take(&mut v.files);
                                     v.ticks.listed(&files);
@@ -459,11 +470,11 @@ impl CleanupView {
         range
             .filter_map(|i| {
                 let f = self.files.get(i)?;
-                let on = self.ticks.0.contains(&f.path);
+                let on = self.ticks.has(f);
                 let name = f.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 let dir = f.path.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
                 let cat = category(&name);
-                let (click, menu) = (f.path.clone(), f.path.clone());
+                let (click, menu) = (f.clone(), f.path.clone());
                 Some(
                     h_flex()
                         .id(("cl-file", i))
@@ -496,7 +507,7 @@ impl CleanupView {
                         .child(div().w(px(80.)).flex_shrink_0().text_right().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(format::size(f.size)))
                         .on_click(cx.listener(move |v, ev: &ClickEvent, _, cx| {
                             if ev.click_count() >= 2 {
-                                crate::folder_view::open_in_background(click.clone(), cx);
+                                crate::folder_view::open_in_background(click.path.clone(), cx);
                             } else {
                                 v.ticks.toggle(&click);
                                 cx.notify();
@@ -561,7 +572,7 @@ impl Render for CleanupView {
         };
         let hint = match self.page {
             Page::Kinds => t!("Bir türe tıklayınca o türün büyük dosyaları listelenir."),
-            _ => t!("Windows ve program dosyaları listelenmez. Hiçbir şey siz seçmeden silinmez."),
+            _ => t!("Windows ve Program Files klasörleri listelenmez. AppData'daki dosyalar bir uygulamaya aittir: silmeden önce bakın."),
         };
         v_flex()
             .size_full()
@@ -577,7 +588,7 @@ impl Render for CleanupView {
 mod tests {
     // (not `super::*`: gpui's `test` macro would take the place of `#[test]`)
     use super::{Found, Kind, Ticks, is_drive_root, size_label};
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     fn found(p: &str) -> Found {
         Found { path: p.into(), size: 1, modified: 1 }
@@ -592,11 +603,21 @@ mod tests {
     #[test]
     fn a_file_that_left_the_list_is_not_ticked_any_more() {
         let mut t = Ticks::default();
-        t.toggle(Path::new("a"));
-        t.toggle(Path::new("b"));
+        t.toggle(&found("a"));
+        t.toggle(&found("b"));
         t.listed(&[found("b"), found("c")]);
-        assert_eq!(t.0, std::collections::HashSet::from([PathBuf::from("b")]));
-        t.toggle(Path::new("b"));
+        assert!(t.has(&found("b")) && !t.has(&found("a")) && !t.has(&found("c")));
+        t.toggle(&found("b"));
+        assert!(t.0.is_empty());
+    }
+
+    #[test]
+    fn a_file_that_changed_since_it_was_ticked_is_not_ticked_any_more() {
+        let mut t = Ticks::default();
+        t.toggle(&found("a"));
+        let changed = Found { modified: 2, ..found("a") };
+        assert!(!t.has(&changed));
+        t.listed(&[changed]);
         assert!(t.0.is_empty());
     }
 

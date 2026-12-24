@@ -2449,7 +2449,8 @@ impl Default for Settings {
             sidebar_groups: Vec::new(),
             sidebar_groups_on: false,
             drive_place_icons: Vec::new(),
-            home_hidden: Vec::new(),
+            // (drives, pinned folders and recent files; the tags come back from Home's right-click menu)
+            home_hidden: vec!["tags".into()],
             home_split_drives: false,
             home_drives_list: false,
             recent_cleared_ms: 0,
@@ -2493,7 +2494,8 @@ impl Default for Settings {
             show_perf_info: false,
             notify_long_ops: true,
             sound_long_ops: false,
-            auto_update: true,
+            // (Files, a personal build, never replaces itself with the stock program: `installer::PERSONAL_BUILD`)
+            auto_update: false,
             beta_updates: UpdateChannel::Stable,
             dismissed_update: None,
             show_whats_new: true,
@@ -2504,7 +2506,7 @@ impl Default for Settings {
             donate_next_ms: 0,
             donate_never: false,
             donate_seen: 0,
-            quick_setup_closed: false,
+            quick_setup_closed: true,
             quick_setup_clicked: Vec::new(),
             tips_off: false,
             tips_done: Vec::new(),
@@ -2730,7 +2732,8 @@ impl Default for Settings {
             archives_open_in: ArchiveOpen::Here,
             open_after_extract: false,
             search_index: true,
-            name_index: true,
+            // (it reads the whole drive at the first start: on by choice)
+            name_index: false,
             index_excluded: Vec::new(),
             index_hard_drives: false,
             index_drives: Vec::new(),
@@ -3564,4 +3567,14 @@ pub fn app_dir() -> Option<std::path::PathBuf> {
         return Some(d);
     }
     dirs::config_dir().map(|d| d.join("rustyfiles"))
+}
+
+#[cfg(test)]
+mod files_build {
+    /// Files is a personal build: an update would put the stock program in its place, and the name index reads the whole drive.
+    #[test]
+    fn nothing_updates_or_indexes_unless_asked_for() {
+        let s = crate::Settings::default();
+        assert!(!s.auto_update && !s.name_index && !s.addons_auto_update);
+    }
 }

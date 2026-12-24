@@ -78,6 +78,11 @@ pub fn small_logo_image(height_px: u32) -> Option<Arc<RenderImage>> {
     render_svg_image(SMALL_LOGO, height_px)
 }
 
+/// The app's logo drawn `height_px` pixels tall (device pixels), ready for GPUI.
+pub fn logo_image(height_px: u32) -> Option<Arc<RenderImage>> {
+    render_svg_image(include_str!("../assets/rustyfiles.svg"), height_px)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

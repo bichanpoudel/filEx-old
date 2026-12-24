@@ -7192,27 +7192,19 @@ const REDDIT_URL: &str = "https://www.reddit.com/r/rustyfilesapp/";
 const ISSUES_URL: &str = "https://github.com/gelenmedya/rustyfiles/issues/new";
 const RELEASES_URL: &str = "https://github.com/gelenmedya/rustyfiles/releases";
 
-/// The About page's top: the logo beside the name (the brand wordmark, as on rustyfiles.com and the speed test card), drawn once per
-/// theme at twice its size so it stays sharp up to 200 % scaling.
+/// The About page's top: the logo beside the name, drawn once at twice its size so it stays sharp up to 200 % scaling.
 fn about_wordmark(p: &Palette) -> AnyElement {
-    use std::sync::{Arc, Mutex};
-    static DRAWN: Mutex<[Option<Arc<gpui_kit::RenderImage>>; 2]> = Mutex::new([None, None]);
-    const HEIGHT: f32 = 44.0;
-    let ink = if p.dark { crate::brand::WORDMARK_INK } else { "#1b1a1f" };
-    let image = {
-        let mut drawn = DRAWN.lock().unwrap_or_else(|e| e.into_inner());
-        let slot = &mut drawn[p.dark as usize];
-        if slot.is_none() {
-            *slot = crate::brand::wordmark_image((HEIGHT * 2.0) as u32, ink);
-        }
-        slot.clone()
-    };
-    let Some(image) = image else { return div().into_any_element() };
-    div()
+    static DRAWN: std::sync::OnceLock<Option<std::sync::Arc<gpui_kit::RenderImage>>> = std::sync::OnceLock::new();
+    const HEIGHT: f32 = 48.0;
+    let logo = DRAWN.get_or_init(|| crate::brand::logo_image((HEIGHT * 2.0) as u32)).clone();
+    h_flex()
         .px_1()
         .pt_2()
         .pb_3()
-        .child(gpui_kit::img(image).h(px(HEIGHT)).w(px(HEIGHT * crate::brand::wordmark_aspect())))
+        .gap_3()
+        .items_center()
+        .children(logo.map(|i| gpui_kit::img(i).size(px(HEIGHT))))
+        .child(div().text_2xl().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child("Files"))
         .into_any_element()
 }
 
@@ -7222,7 +7214,7 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
     let pp = *p;
     let s = cx.global::<Settings>().clone();
     // the Store edition is updated by the Store: the switches for our own updates have nothing to switch there
-    let own_updates: Vec<AnyElement> = if rf_win::package::is_packaged() {
+    let own_updates: Vec<AnyElement> = if rf_win::package::is_packaged() || crate::installer::PERSONAL_BUILD {
         Vec::new()
     } else {
         vec![
@@ -7261,12 +7253,12 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
         card(
             p,
             L::FolderOpen,
-            "rustyfiles",
+            "Files",
             Some(&version),
-            button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("rustyfiles {ver}")))),
+            button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("Files {ver} (RustyFiles)")))),
         ),
-        update_card(p, &s),
-        section(p, "GitHub"),
+        link_row(p, "based-on", L::Info, t!("RustyFiles üzerine kuruludur (MIT)"), Some(t!("Gelen Medya'nın RustyFiles projesinin kişisel bir sürümü. Kendini güncellemez.")), |_, _| open_url(REPO_URL)),
+        section(p, "RustyFiles"),
         link_row(p, "gh-star", L::Star, t!("GitHub'da yıldız ver"), Some(t!("rustyfiles işinize yarıyorsa başkalarının da bulmasına yardım eder.")), |_, _| open_url(REPO_URL)),
         link_row(p, "coffee", L::Coffee, t!("Geliştiriciye bir kahve ısmarla"), Some(t!("rustyfiles'ı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.")), |_, _| open_url(crate::installer::DONATE)),
         link_row(p, "gh-issue", L::MessageSquare, t!("Hata bildir ya da öneride bulun"), None, |_, _| open_url(ISSUES_URL)),

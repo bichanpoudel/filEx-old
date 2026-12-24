@@ -207,10 +207,10 @@ fn order(groups: &mut [Group]) {
 
 /// Attributes that rule a file out before it is opened: a placeholder whose content is elsewhere (opening or reading it
 /// would download it), and any reparse point.
-const SKIP_ATTRS: u32 = attrs::OFFLINE | attrs::RECALL_ON_OPEN | attrs::RECALL_ON_DATA_ACCESS | attrs::REPARSE_POINT | attrs::DIRECTORY;
+pub(crate) const SKIP_ATTRS: u32 = attrs::OFFLINE | attrs::RECALL_ON_OPEN | attrs::RECALL_ON_DATA_ACCESS | attrs::REPARSE_POINT | attrs::DIRECTORY;
 
 /// Size, last write time and attributes, without opening the file (no recall of a placeholder).
-fn look(path: &Path) -> Option<(u64, u64, u32)> {
+pub(crate) fn look(path: &Path) -> Option<(u64, u64, u32)> {
     use windows::Win32::Storage::FileSystem::{GetFileAttributesExW, GetFileExInfoStandard, WIN32_FILE_ATTRIBUTE_DATA};
     let w = crate::wide::wide(path.as_os_str());
     let mut d = WIN32_FILE_ATTRIBUTE_DATA::default();

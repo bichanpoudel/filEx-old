@@ -36,6 +36,7 @@ pub mod embedded_thumb;
 pub mod dialog_reg;
 pub mod dialogs;
 pub mod smart_app_control;
+pub mod cleanup;
 pub mod diskusage;
 pub mod duplicates;
 pub mod elf;

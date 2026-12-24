@@ -1,3 +1,25 @@
+# Files
+
+Files is a personal build of [RustyFiles](https://github.com/gelenmedya/rustyfiles) 1.3.3 for Windows, by Özer Güzel (Gelen Medya). It is not the official app: report problems with this version here, not to the RustyFiles project.
+
+**What is different**
+
+- **Clean up** in the sidebar: large files, old downloads, duplicates, space by file type, and a disk map. Nothing is selected for you, and files go to the Recycle Bin only after you confirm.
+- Its own name and logo, and a simpler Home: drives, pinned folders, recent files.
+- It never updates itself. The fast search index is off until you turn it on.
+
+**Build it** (Rust and the Visual Studio C++ build tools):
+
+```
+cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+```
+
+The program is `target/release/rustyfiles.exe`. MIT License, see [LICENSE](LICENSE).
+
+The rest of this page is the original RustyFiles README. Its downloads, badges and speed figures are for the official app.
+
+---
+
 <p align="center">
   <b>English</b> ·
   <a href="README.zh-CN.md">简体中文</a> ·

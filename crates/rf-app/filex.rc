@@ -17,7 +17,7 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "filEx"
       VALUE "CompanyName", "Personal build"
-      VALUE "ProductName", "filEx (based on FilEx)"
+      VALUE "ProductName", "filEx"
       VALUE "FileVersion", "0.1.0"
       VALUE "ProductVersion", "0.1.0"
       VALUE "OriginalFilename", "filex.exe"

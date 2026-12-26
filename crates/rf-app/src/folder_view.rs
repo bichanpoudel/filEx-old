@@ -8055,6 +8055,28 @@ impl FolderView {
         self.visible.len()
     }
 
+    /// The size of everything listed, and whether every folder in it is measured. `None` for a listing too long to add up on every
+    /// drawing of the status bar, or with nothing to say.
+    pub(crate) fn listed_size(&self, on_disk: bool) -> Option<(u64, bool)> {
+        const MOST: usize = 1000;
+        if self.visible.is_empty() || self.visible.len() > MOST {
+            return None;
+        }
+        let (mut total, mut whole) = (0u64, true);
+        for &i in self.visible.iter() {
+            let e = self.entries.get(i as usize)?;
+            if !e.is_dir() {
+                total = total.saturating_add(e.size);
+                continue;
+            }
+            match self.path_of(i).and_then(|p| self.folder_sizes.get(&p).copied()) {
+                Some(DirSize::Done(s)) => total = total.saturating_add(DirSize::bytes(s, on_disk)),
+                _ => whole = false,
+            }
+        }
+        (total > 0).then_some((total, whole))
+    }
+
     pub fn selection_summary(&self) -> (usize, u64, bool) {
         let mut size = 0;
         let mut has_dir = false;

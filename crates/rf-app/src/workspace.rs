@@ -9785,7 +9785,7 @@ impl Workspace {
                     .hover(|s| s.bg(p.hover).text_color(p.text))
                     .tooltip(|w, cx| gpui_kit::component::tooltip::Tooltip::new(t!("Klasörü düzenleyicide aç")).build(w, cx))
                     .child(Icon::new(L::Code).size(px(12.)))
-                    .child(t!("Aç"))
+                    .child(crate::i18n::tx("Düzenleyicide aç", "Open in editor"))
                     .on_click(move |_, _, _| open_in_ide(dir.clone(), ide.clone()))
             })
         };
@@ -9794,6 +9794,11 @@ impl Workspace {
         let mut has_dur = false;
         if in_folder {
             left = left.child(crate::i18n::items(count));
+            // the size of the whole folder; "+" while some of its folders are not measured
+            let on_disk = cx.global::<crate::settings::Settings>().folder_size_on_disk;
+            if sel == 0 && !loading && let Some((total, whole)) = tab.listed_size(on_disk) {
+                left = left.child(format!("{}{}", rf_core::format::size(total), if whole { "" } else { "+" }));
+            }
             if sel > 0 {
                 let (s, dur_shown) = format_selection_status(sel, sel_size, has_dir, sel_dur);
                 has_dur = dur_shown;
@@ -9847,6 +9852,20 @@ impl Workspace {
             crate::transfer_view::strip(&self.ops, p, rf_core::transfer::strip_room(bar_w, held), cx)
         });
         let perf = cx.global::<crate::settings::Settings>().show_perf_info;
+        // the free space of the drive the folder is on, red when a tenth or less is left (a running operation needs the room more)
+        let drive_free = tab.location().path().filter(|_| strip.is_none()).and_then(|dir| {
+            let d = self.places.read(cx).drives.iter().find(|d| d.total > 0 && dir.starts_with(&d.root))?;
+            let full = 1.0 - (d.free as f32 / d.total as f32).clamp(0.0, 1.0);
+            let color = if full >= 0.9 { p.danger } else { p.accent };
+            const BAR: f32 = 48.;
+            Some(
+                h_flex()
+                    .gap_1p5()
+                    .items_center()
+                    .child(div().w(px(BAR)).h(px(4.)).rounded_full().bg(p.divider).child(div().h_full().w(px(BAR * full)).rounded_full().bg(color)))
+                    .child(div().whitespace_nowrap().child(format!("{}: {} {}", d.letter, rf_core::format::size(d.free), t!("boş")))),
+            )
+        });
         h_flex()
             .h(px(32.))
             .flex_shrink_0()
@@ -9864,6 +9883,7 @@ impl Workspace {
                 h_flex()
                     .gap_3()
                     .items_center()
+                    .children(drive_free)
                     .children(git.map(|g| {
                         // Files-style git controls: ↑↓ (sync menu) and the branch (branch menu)
                         let view = self.active_tab().downgrade();

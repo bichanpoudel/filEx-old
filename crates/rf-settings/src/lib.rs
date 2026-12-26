@@ -2738,7 +2738,7 @@ impl Default for Settings {
             index_hard_drives: false,
             index_drives: Vec::new(),
             index_clouds: Vec::new(),
-            ide_button: IdePref::GitRepos,
+            ide_button: IdePref::Always,
             ide_path: String::new(),
             terminal_path: String::new(),
             terminal_profile: String::new(),

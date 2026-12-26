@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds a type-2 AppImage of rustyfiles from this tree, for the machine it runs on (x86_64 or aarch64).
+# Builds a type-2 AppImage of filex from this tree, for the machine it runs on (x86_64 or aarch64).
 # Usage: packaging/linux/build-appimage.sh
-# Output: target/linux-appimage/rustyfiles-<version>-<x86_64|aarch64>.AppImage
+# Output: target/linux-appimage/filex-<version>-<x86_64|aarch64>.AppImage
 #
-# The AppImage tooling is cached in $APPIMAGE_TOOLS_DIR (or ~/.cache/rustyfiles-appimage).
+# The AppImage tooling is cached in $APPIMAGE_TOOLS_DIR (or ~/.cache/filex-appimage).
 # If the download needs a proxy, set https_proxy or http_proxy before running.
 set -euo pipefail
 
@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 cd "$ROOT"
 
 VER="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
-TOOLS="${APPIMAGE_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/rustyfiles-appimage}"
+TOOLS="${APPIMAGE_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/filex-appimage}"
 mkdir -p "$TOOLS"
 # The image is for the machine that builds it: cargo builds for the host, and the tool must run there too (issue 3943: aarch64).
 MACHINE="$(uname -m)"
@@ -49,38 +49,38 @@ fetch "$TOOL_URL" "$TOOL" "$TOOL_SHA256"
 chmod +x "$TOOL"
 fetch "$RUNTIME_URL" "$RUNTIME" "$RUNTIME_SHA256"
 
-cargo build --release --locked -p rf-app --bin rustyfiles
+cargo build --release --locked -p rf-app --bin filex
 
 OUT_DIR="$ROOT/target/linux-appimage"
-APPDIR="$OUT_DIR/RustyFiles.AppDir"
+APPDIR="$OUT_DIR/FilEx.AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" \
          "$APPDIR/usr/share/applications" \
          "$APPDIR/usr/share/icons/hicolor/256x256/apps" \
          "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
-         "$APPDIR/usr/share/doc/rustyfiles"
+         "$APPDIR/usr/share/doc/filex"
 
-install -m 755 target/release/rustyfiles "$APPDIR/usr/bin/rustyfiles"
-install -m 644 crates/rf-app/assets/rustyfiles.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/rustyfiles.png"
-install -m 644 crates/rf-app/assets/rustyfiles.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/rustyfiles.svg"
-install -m 644 packaging/linux/copyright "$APPDIR/usr/share/doc/rustyfiles/copyright"
-install -m 644 "$APPDIR/usr/share/icons/hicolor/256x256/apps/rustyfiles.png" "$APPDIR/rustyfiles.png"
-cp "$APPDIR/rustyfiles.png" "$APPDIR/.DirIcon"
+install -m 755 target/release/filex "$APPDIR/usr/bin/filex"
+install -m 644 crates/rf-app/assets/filex.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/filex.png"
+install -m 644 crates/rf-app/assets/filex.svg "$APPDIR/usr/share/icons/hicolor/scalable/apps/filex.svg"
+install -m 644 packaging/linux/copyright "$APPDIR/usr/share/doc/filex/copyright"
+install -m 644 "$APPDIR/usr/share/icons/hicolor/256x256/apps/filex.png" "$APPDIR/filex.png"
+cp "$APPDIR/filex.png" "$APPDIR/.DirIcon"
 
 # The root desktop entry is what AppImage integration installs: Exec is the bare program
 # name, which AppRun resolves from the bundled usr/bin.
-sed 's|^Exec=.*|Exec=rustyfiles|' packaging/linux/rustyfiles.desktop > "$APPDIR/rustyfiles.desktop"
-cp "$APPDIR/rustyfiles.desktop" "$APPDIR/usr/share/applications/rustyfiles.desktop"
+sed 's|^Exec=.*|Exec=filex|' packaging/linux/filex.desktop > "$APPDIR/filex.desktop"
+cp "$APPDIR/filex.desktop" "$APPDIR/usr/share/applications/filex.desktop"
 
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
 export PATH="$HERE/usr/bin:$PATH"
-exec "$HERE/usr/bin/rustyfiles" "$@"
+exec "$HERE/usr/bin/filex" "$@"
 EOF
 chmod 755 "$APPDIR/AppRun"
 
 # APPIMAGE_EXTRACT_AND_RUN lets appimagetool run without FUSE (default on: safe on CI runners).
 APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}" ARCH="$MACHINE" "$TOOL" \
-  --no-appstream --runtime-file "$RUNTIME" "$APPDIR" "$OUT_DIR/rustyfiles-${VER}-${MACHINE}.AppImage"
-echo "Built $OUT_DIR/rustyfiles-${VER}-${MACHINE}.AppImage"
+  --no-appstream --runtime-file "$RUNTIME" "$APPDIR" "$OUT_DIR/filex-${VER}-${MACHINE}.AppImage"
+echo "Built $OUT_DIR/filex-${VER}-${MACHINE}.AppImage"

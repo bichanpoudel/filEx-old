@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=filex
+Comment=File manager that never waits on the disk
+Exec=/usr/bin/filex
+Icon=filex
+Terminal=false
+Categories=GNOME;GTK;Utility;FileManager;
+Keywords=file;manager;explorer;files;
+StartupNotify=true

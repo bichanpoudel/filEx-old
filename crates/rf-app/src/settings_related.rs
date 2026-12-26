@@ -9,7 +9,7 @@ use crate::settings_nav::Sub;
 
 /// The start-at-sign-in switch's title, as `settings_view` draws it on this system.
 const START_WITH_SYSTEM: &str =
-    if cfg!(target_os = "linux") { "Oturum açıldığında rustyfiles'ı aç" } else { "Windows başladığında rustyfiles'ı aç" };
+    if cfg!(target_os = "linux") { "Oturum açıldığında filEx'ı aç" } else { "Windows başladığında filEx'ı aç" };
 
 /// The related settings of a sub-page: (the sub-page it is on, its title).
 pub fn related(sub: Sub) -> &'static [(Sub, &'static str)] {

@@ -8,9 +8,9 @@ dock's Settings page ("Dock", DENEYSEL), both off:
 | `shell_win_key` | A tap of the Windows key alone opens OUR Start panel instead of Windows' Start. |
 | `shell_own_switcher` | Alt+Tab opens OUR window switcher (`shell::switcher::open`, `hooked = true`) instead of Windows'. |
 
-The honest line each switch shows (Turkish with an English pair): experimental; rustyfiles then listens to the keyboard with a
+The honest line each switch shows (Turkish with an English pair): experimental; filEx then listens to the keyboard with a
 system-wide hook; it looks only at the Windows key (or at Alt+Tab and the keys of an open switcher); it stores, records and forwards
-no key; it sends one invisible do-nothing key and no other; when rustyfiles stops or stalls Windows' own behaviour is back.
+no key; it sends one invisible do-nothing key and no other; when filEx stops or stalls Windows' own behaviour is back.
 
 Nothing here registers a hotkey, hides Explorer's taskbar, binds Win+D, or writes the registry. The sweep tool for
 `RegisterHotKey` chords is not part of this increment.
@@ -32,7 +32,7 @@ Nothing here registers a hotkey, hides Explorer's taskbar, binds Win+D, or write
 
 ## When the hook exists
 
-Only inside the shell host process (`rustyfiles.exe --shell` / `--dock`), and only while at least one setting is on. `KeyService::
+Only inside the shell host process (`filex.exe --shell` / `--dock`), and only while at least one setting is on. `KeyService::
 set_wanted(win, switcher)` installs it when the first goes on and removes everything (hook, dispatcher thread, shared state) when both
 are off. It is also removed by `keylayer::stop` at the host's shutdown and by `Drop` of the service. A process that is killed loses
 its hooks with it. The beat task (every 250 ms) and the posts task exist only while the layer does.
@@ -99,7 +99,7 @@ the release of a later, plain Tab.
 | The switcher could not be opened: the chord is given up at once | `when_the_switcher_could_not_be_opened_the_chord_is_given_up_at_once` (layer), `a_switcher_that_could_not_be_opened_gives_the_chord_up_at_once` and `when_the_switcher_cannot_open_the_next_tab_goes_to_windows_through_the_whole_path` (rf-app `keylayer`) |
 | The switcher closed by itself | `a_switcher_that_closes_by_itself_ends_the_chord_and_the_next_tab_opens_a_new_one`, `a_late_close_of_an_older_opening_does_not_end_the_newer_one` |
 | Setting switched off in the middle of a chord | `switching_the_setting_off_in_the_middle_of_a_chord_closes_it_tells_the_interface_and_passes_new_keys` |
-| Injected events ignored except for remote Win+E and Win+Space when rustyfiles owns them | `injected_win_space_switches_once_per_press_only_as_the_shell`, `injected_windows_key_events_are_ignored_...`, `injected_alt_tab_is_ignored`, machine `events_a_program_sent_are_ignored_whatever_they_are` |
+| Injected events ignored except for remote Win+E and Win+Space when filEx owns them | `injected_win_space_switches_once_per_press_only_as_the_shell`, `injected_windows_key_events_are_ignored_...`, `injected_alt_tab_is_ignored`, machine `events_a_program_sent_are_ignored_whatever_they_are` |
 | A key already down when the hook came up | `a_windows_key_that_was_already_down_when_the_hook_came_up_does_not_tap_on_its_release` |
 | Log-only mode | `log_only_decides_and_posts_but_swallows_nothing_and_sends_nothing` (layer), `in_log_only_mode_nothing_is_done_and_the_lines_say_would` (keylayer) |
 | One SendInput, the mask key's | `winkey::scans::the_only_send_input_in_the_keyboard_layer_is_the_mask_keys` |
@@ -128,7 +128,7 @@ When the layer stands down in the middle of a chord it closes the chord and post
 
 Alt+Tab stands down while a full-screen program is in front: a game that is asked to leave full screen by Alt+Tab would lose its own,
 and Windows' switcher knows how to take it out of full screen. The test is the dock's, stamped with the beat, so it can be up to
-250 ms late. That switcher lives in Explorer: with rustyfiles as the shell there is none, and a stand-down left Alt+Tab with no
+250 ms late. That switcher lives in Explorer: with filEx as the shell there is none, and a stand-down left Alt+Tab with no
 panel at all over a game (Windows then moves the foreground to the next window without showing anything). So the host stamps
 "full screen" only while Explorer is there (`keylayer::windows_switcher_takes_full_screen`); as the shell our switcher opens over
 the program like the Start panel does.
@@ -183,7 +183,7 @@ the real release and send "E8 down, E8 up, Win up" in one call, which this incre
 
 ## Log-only mode
 
-`RUSTYFILES_KEYS_LOG_ONLY=1` (exactly "1"): the layer runs its machines and posts its decisions, swallows nothing, sends no mask key,
+`FILEX_KEYS_LOG_ONLY=1` (exactly "1"): the layer runs its machines and posts its decisions, swallows nothing, sends no mask key,
 and the host opens nothing: the log says `start: would toggle (log only)`, `switcher: would open (log only)`, `switcher: would choose
 (log only)`. The first thing to try.
 
@@ -195,7 +195,7 @@ and the host opens nothing: the log says `start: would toggle (log only)`, `swit
 
 ## Win+E and Win+D, and the pause after giving up (added with `shell-gaps.md`)
 
-With `shell_win_key` on and Explorer NOT the shell, Win+E opens a rustyfiles window and Win+D toggles our Show Desktop: the layer swallows the press of E or D (and its
+With `shell_win_key` on and Explorer NOT the shell, Win+E opens a filEx window and Win+D toggles our Show Desktop: the layer swallows the press of E or D (and its
 repeats and release), sends one mask key for the hold and posts `WinCombo`. The Windows key itself is still never swallowed; any other key, a modifier, both Windows keys
 or an injected key make the hold an ordinary one. Beside Explorer the keys are left to it. After the layer gave up (five reinstalls in a minute) it tries the hook again
 after five minutes. The log has `keys: ready - ...` when the layer is up or its state changes and the reason in `keys: layer off, hook removed (...)`. The table of the

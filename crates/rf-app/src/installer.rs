@@ -14,9 +14,9 @@ use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
 /// This copy is built from changed sources and never updates itself.
 pub const PERSONAL_BUILD: bool = true;
-pub const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
+pub const REPO: &str = "https://github.com/bichanpoudel/filEx";
 /// AppUserModelID of the installed app (Velopack names shortcuts "velopack.<pack id>").
-pub const APP_ID: &str = "velopack.rustyfiles";
+pub const APP_ID: &str = "velopack.filex";
 
 /// The id this copy's windows have on the taskbar: the portable copy's own, so that its windows neither group under the installed
 /// copy's pinned button nor start the installed copy from it (discussion 1208). Notifications keep [`APP_ID`], which is the one
@@ -26,19 +26,19 @@ pub fn window_app_id() -> &'static str {
 }
 
 /// Whether a process started with this first argument may apply a waiting update as it starts. Velopack does that before any code
-/// of ours runs, and it ends every running rustyfiles process to do it.
+/// of ours runs, and it ends every running filEx process to do it.
 ///
 /// WHY NOT EVERY PROCESS (the updater's log: an update from 0.7.0 to 0.7.2 was applied by a process
 /// started with `--pick`, that is by another program's Open dialog; the dock, the picker, the quick search and the main app in the
-/// background are all started without the user asking for rustyfiles). Only a start the user means as "open rustyfiles" applies it:
+/// background are all started without the user asking for filEx). Only a start the user means as "open filEx" applies it:
 /// no argument, a folder or file to open, or a Settings page. Everything that begins with `--` otherwise is a side process (and
 /// the updater's own hooks, which never apply anything). The update is not lost: the next such start applies it, and so does the
 /// button in Settings and in the status bar.
 ///
 /// WHY NOT A `packaged` ONE (the update of issue 1711): started by a program inside an MSIX package, we can run inside that package too
-/// (an Open/Save dialog there starts us with `--pick`, and with no rustyfiles running yet that process stays as the main app). Windows
+/// (an Open/Save dialog there starts us with `--pick`, and with no filEx running yet that process stays as the main app). Windows
 /// can send what it writes under %LOCALAPPDATA% to the package's private folder while what it deletes there is really deleted: the
-/// update from 1.1.5 to 1.1.6 removed the installed `current` and put the new one where only that package sees it, and rustyfiles was
+/// update from 1.1.5 to 1.1.6 removed the installed `current` and put the new one where only that package sees it, and filEx was
 /// gone after the next restart.
 pub fn applies_update_at_start(first_arg: Option<&str>, packaged: bool, pending: Option<&str>, dismissed: Option<&str>) -> bool {
     if packaged {
@@ -89,14 +89,14 @@ fn after_install_or_update() {
         let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", &me.with_file_name("directlook.exe"), &["--background"], true);
     }
     let _ = crate::dialog_registration(crate::DialogReg::Follow);
-    // the icon the user chose for rustyfiles' shortcuts (the update wrote them with the default)
+    // the icon the user chose for filEx' shortcuts (the update wrote them with the default)
     if let Some(icon) = crate::settings::Settings::load().app_icon {
         rf_win::shell::ensure_com();
         rf_win::app_icon::apply(Some(&icon));
     }
 }
 
-/// Whether the first start's question has rustyfiles' Open/Save dialogs ticked: when they are off and it was not the user who
+/// Whether the first start's question has filEx' Open/Save dialogs ticked: when they are off and it was not the user who
 /// turned them off (the mark of `crate::set_file_dialogs`, issue 3007). Until 1.3.0 an install turned them on by itself in these
 /// cases; see [`ask_first_start`] for why it asks now.
 fn ticks_dialogs(already_on: bool, turned_off_by_hand: bool) -> bool {
@@ -111,14 +111,14 @@ fn remember_dialogs_turned_off() {
     }
 }
 
-/// Everything rustyfiles changed in Windows goes back (settings in %APPDATA% stay).
+/// Everything filEx changed in Windows goes back (settings in %APPDATA% stay).
 fn before_uninstall() {
     let classes = rf_win::default_fm::CLASSES;
     if rf_win::default_fm::is_enabled(classes) {
         let _ = rf_win::default_fm::disable(classes);
     }
     let _ = rf_win::dialog_reg::disable(rf_win::dialog_reg::CLASSES);
-    // "rustyfiles as the Windows shell": the next sign-in starts Explorer again, and so does this session when we were its shell
+    // "filEx as the Windows shell": the next sign-in starts Explorer again, and so does this session when we were its shell
     // (issue 1086: the value stayed and named a file the uninstall had deleted)
     if rf_win::shell_switch::undo_for_uninstall() {
         log::info!("uninstall: the Windows shell was given back to Explorer");
@@ -133,9 +133,9 @@ fn before_uninstall() {
     // DirectLook holds its exe open
     rf_win::single_instance::send_to(&crate::look::ipc::app_name(), &crate::look::ipc::Msg::Quit.encode());
     std::thread::sleep(Duration::from_millis(500));
-    // and so does a running dock (a process of its own that outlives rustyfiles' window)
+    // and so does a running dock (a process of its own that outlives filEx' window)
     crate::dock::control::stop_for_update();
-    // The add-ons live beside rustyfiles' folder, so the uninstall would leave them (see `addons::root`): HyperDownload's browser
+    // The add-ons live beside filEx' folder, so the uninstall would leave them (see `addons::root`): HyperDownload's browser
     // and "Open with" entries go first, while its program is there, then the folder (what a running add-on holds stays).
     crate::hyperdownload::unregister_host();
     if let Some(root) = crate::addons::root().filter(|r| !r.starts_with(crate::settings::local_data_dir().unwrap_or_default())) {
@@ -176,7 +176,7 @@ static IMPORTANT: Mutex<Option<String>> = Mutex::new(None);
 /// The mark that makes a release an important one: a line in its release notes on GitHub, an HTML comment, so nobody reading the
 /// notes sees it. WHY (0.8.6 left the dock empty): an update was always
 /// announced the same quiet way, "ready, restart", which a fix for a broken dock should not be.
-pub const IMPORTANT_MARK: &str = "<!-- rustyfiles: important -->";
+pub const IMPORTANT_MARK: &str = "<!-- filEx: important -->";
 
 /// Whether the downloaded `version` brings an important fix.
 pub fn is_important(version: &str) -> bool {
@@ -211,7 +211,7 @@ fn learn_importance(target: &str) {
     let api = REPO.replace("https://github.com/", "https://api.github.com/repos/") + "/releases?per_page=15";
     let answer = agent
         .get(api)
-        .header("User-Agent", format!("rustyfiles/{}", version()))
+        .header("User-Agent", format!("filex/{}", version()))
         .header("Accept", "application/vnd.github+json")
         .call()
         .ok()
@@ -262,7 +262,7 @@ pub fn busy() -> bool {
     matches!(state(), State::Checking | State::Downloading(..) | State::Preparing(_))
 }
 
-/// `RUSTYFILES_FAKE_UPDATE=1` (test copies): check, download 0→100 % and "ready" without a network,
+/// `FILEX_FAKE_UPDATE=1` (test copies): check, download 0→100 % and "ready" without a network,
 /// to see the About page's states.
 fn fake_check(download: bool) {
     use std::thread::sleep;
@@ -283,8 +283,8 @@ fn fake_download() {
     }
     set(State::Preparing("9.9.9".into()));
     sleep(Duration::from_millis(1500));
-    // (`RUSTYFILES_FAKE_UPDATE=important`: the look of an important one)
-    if std::env::var("RUSTYFILES_FAKE_UPDATE").is_ok_and(|v| v.trim() == "important") {
+    // (`FILEX_FAKE_UPDATE=important`: the look of an important one)
+    if std::env::var("FILEX_FAKE_UPDATE").is_ok_and(|v| v.trim() == "important") {
         *IMPORTANT.lock().unwrap_or_else(|p| p.into_inner()) = Some("9.9.9".into());
     }
     set(State::Ready("9.9.9".into()));
@@ -334,7 +334,7 @@ pub fn is_beta(version: &str) -> bool {
 }
 
 fn manager() -> Option<UpdateManager> {
-    // Files is a personal build: an update from the RustyFiles releases would put the stock program in its place
+    // Files is a personal build: an update from the filEx releases would put the stock program in its place
     if PERSONAL_BUILD {
         return None;
     }
@@ -349,9 +349,9 @@ fn manager() -> Option<UpdateManager> {
 /// "0.1.0 · b241ace · 2026.11.08 02:40": the version, the commit and when it was built. The year stands first so the day and the
 /// month cannot be swapped when the stamp is read (issue 1943).
 pub fn version_full() -> String {
-    let built = env!("RUSTYFILES_BUILT").parse::<i64>().ok().and_then(|s| chrono::DateTime::from_timestamp(s, 0));
+    let built = env!("FILEX_BUILT").parse::<i64>().ok().and_then(|s| chrono::DateTime::from_timestamp(s, 0));
     let when = built.map(|t| build_stamp(&t.with_timezone(&chrono::Local))).unwrap_or_default();
-    format!("{} · {} · {when}", version(), env!("RUSTYFILES_COMMIT"))
+    format!("{} · {} · {when}", version(), env!("FILEX_COMMIT"))
 }
 
 fn build_stamp<Tz: chrono::TimeZone>(when: &chrono::DateTime<Tz>) -> String
@@ -458,7 +458,7 @@ fn rate_limit_left(limited_at: Option<std::time::Instant>, now: std::time::Insta
 }
 
 fn check_with(download: bool, quiet: bool) {
-    if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
+    if std::env::var_os("FILEX_FAKE_UPDATE").is_some() {
         return fake_check(download);
     }
     // the Store edition is the Store's to update (its policy: no updates of its own): asked whether the Store has one
@@ -554,7 +554,7 @@ fn check_with(download: bool, quiet: bool) {
 /// Downloads the update a check found and left (`State::Available`), or looks again and downloads when there is none kept.
 /// Blocking: call off the UI thread.
 pub fn download_available() {
-    if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
+    if std::env::var_os("FILEX_FAKE_UPDATE").is_some() {
         return fake_download();
     }
     let kept = AVAILABLE.lock().unwrap_or_else(|p| p.into_inner()).take();
@@ -604,15 +604,15 @@ fn fetch(um: &UpdateManager, info: UpdateInfo) {
 /// Starts the background checks: soon after start, then every 2 hours (when auto-download is
 /// on; the Check button works either way). Calls `changed` on the UI thread after each.
 pub fn spawn_checks(cx: &mut gpui_kit::App, changed: impl Fn(&mut gpui_kit::App) + 'static) {
-    // test copies don't look for updates, unless they fake one (RUSTYFILES_FAKE_UPDATE)
-    let fake = std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some();
+    // test copies don't look for updates, unless they fake one (FILEX_FAKE_UPDATE)
+    let fake = std::env::var_os("FILEX_FAKE_UPDATE").is_some();
     // the Store edition: the Store updates it, the checks below ask the Store (asked first, so that a test copy of the package says
     // so too)
     if rf_win::package::is_packaged() && !fake {
         log::info!("store edition: package {}", rf_win::package::full_name().unwrap_or_default());
         set(State::Store);
     }
-    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some() && !fake {
+    if std::env::var_os("FILEX_CONFIG_DIR").is_some() && !fake {
         return;
     }
     cx.spawn(async move |cx| {
@@ -746,9 +746,9 @@ pub fn donate_answered(s: &mut crate::settings::Settings, donated: bool) {
 }
 
 /// Counted at each start of the app that opens a window (not for test copies or a dialog-only start). The very first start of a
-/// new install also asks whether folders open in rustyfiles (`ask_first_start`).
+/// new install also asks whether folders open in filEx (`ask_first_start`).
 pub fn count_start(cx: &mut gpui_kit::App) {
-    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some() {
+    if std::env::var_os("FILEX_CONFIG_DIR").is_some() {
         return;
     }
     START_COUNTED.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -779,7 +779,7 @@ fn window_counts_as_a_start(test_copy: bool, start_just_counted: bool) -> bool {
 /// the default (1.2.2): the strips were seen by far fewer people from then on. A window opening beside an open one is not a start,
 /// as a second tab never was.
 pub fn count_window_from_none(cx: &mut gpui_kit::App) {
-    let test_copy = std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some();
+    let test_copy = std::env::var_os("FILEX_CONFIG_DIR").is_some();
     if !window_counts_as_a_start(test_copy, START_COUNTED.swap(false, std::sync::atomic::Ordering::Relaxed)) {
         return;
     }
@@ -796,9 +796,9 @@ fn asks_at_first_start(portable: bool, other_handler: bool, packaged: bool) -> b
 /// Set by the first start of a new install ([`count_start`]) and taken when its first window is up ([`ask_first_start`]).
 static FIRST_START_ASK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// A new install asks once, in its first window, whether folders open in rustyfiles: the default file manager (Win+E, folders on
+/// A new install asks once, in its first window, whether folders open in filEx: the default file manager (Win+E, folders on
 /// the desktop, the Recycle Bin, other programs' "Show in folder"), the catch of the Explorer windows other programs open, and, as
-/// a tick in the question, rustyfiles in other programs' Open / Save dialogs. "Not now" leaves all of it to Quick setup on Home
+/// a tick in the question, filEx in other programs' Open / Save dialogs. "Not now" leaves all of it to Quick setup on Home
 /// and to Settings. Existing installs are not asked and keep what they have.
 ///
 /// Up to 1.3.0 both were done with no question: the default file manager at the first start (the user, 2026-12-07: "otherwise why
@@ -836,9 +836,9 @@ pub fn ask_first_start(cx: &mut gpui_kit::App) {
 /// The first question's text. While Smart App Control is on it ends with a line about the Open / Save dialogs: it blocks their
 /// unsigned DLL inside browsers (issue 4165). The tick is left as it is; the user decides.
 fn first_start_message() -> String {
-    let base = crate::t!("Evet derseniz rustyfiles varsayılan dosya yöneticiniz olur: masaüstündeki klasörler, Win+E, Geri Dönüşüm Kutusu ve başka programların \"Klasörde göster\" komutu rustyfiles'ta açılır. İstediğiniz zaman Ayarlar'dan ya da Ana Sayfa'daki Hızlı kurulum'dan değiştirebilirsiniz.").to_string();
+    let base = crate::t!("Evet derseniz filEx varsayılan dosya yöneticiniz olur: masaüstündeki klasörler, Win+E, Geri Dönüşüm Kutusu ve başka programların \"Klasörde göster\" komutu filEx'ta açılır. İstediğiniz zaman Ayarlar'dan ya da Ana Sayfa'daki Hızlı kurulum'dan değiştirebilirsiniz.").to_string();
     if rf_win::smart_app_control::is_on() {
-        format!("{base}\n\n{}", crate::t!("Akıllı Uygulama Denetimi açık: \"Aç / Kaydet pencerelerinde rustyfiles\" işaretliyken tarayıcılarda indirmeler engellenebilir (rustyfiles imzalanana kadar)."))
+        format!("{base}\n\n{}", crate::t!("Akıllı Uygulama Denetimi açık: \"Aç / Kaydet pencerelerinde filex\" işaretliyken tarayıcılarda indirmeler engellenebilir (filEx imzalanana kadar)."))
     } else {
         base
     }
@@ -848,14 +848,14 @@ fn first_start_question(dialogs: bool, window: &mut gpui_kit::Window, cx: &mut g
     let tick = std::rc::Rc::new(std::cell::Cell::new(dialogs));
     let picked = tick.clone();
     let yes = Button::new(crate::t!("Evet"), Kind::Primary, move |_, _, cx| {
-        log::warn!("first start: the user chose rustyfiles as the file manager (Open / Save dialogs: {})", picked.get());
-        crate::suggest::open_folders_in_rustyfiles(picked.get(), cx);
+        log::warn!("first start: the user chose filEx as the file manager (Open / Save dialogs: {})", picked.get());
+        crate::suggest::open_folders_in_filex(picked.get(), cx);
         Ok(())
     });
     let later = Button::new(crate::t!("Şimdi değil"), Kind::Normal, |_, _, _| Ok(()));
-    let check = Check { label: crate::t!("Aç / Kaydet pencerelerinde rustyfiles").into(), note: "".into(), on: tick };
+    let check = Check { label: crate::t!("Aç / Kaydet pencerelerinde filEx").into(), note: "".into(), on: tick };
     crate::prompt::show_with_checks(
-        crate::t!("Klasörler rustyfiles'ta açılsın mı?"),
+        crate::t!("Klasörler filEx'ta açılsın mı?"),
         Some(first_start_message()),
         Vec::new(),
         vec![check],
@@ -892,7 +892,7 @@ mod tests {
         assert!(!ticks_dialogs(true, true));
     }
 
-    /// Nothing registers rustyfiles in the shell's or COM's classes without a click: not the install hook and not the first start
+    /// Nothing registers filEx in the shell's or COM's classes without a click: not the install hook and not the first start
     /// (issue 3698: done silently by an unsigned installer, that is what antivirus programs call a trojan).
     #[test]
     fn an_install_and_a_first_start_register_nothing_by_themselves() {
@@ -966,7 +966,7 @@ mod tests {
             .tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build())
             .build()
             .into();
-        let body = agent.get("https://api.github.com/repos/gelenmedya/rustyfiles/releases?per_page=1").call().unwrap().body_mut().read_to_string().unwrap();
+        let body = agent.get("https://api.github.com/repos/bichanpoudel/filEx/releases?per_page=1").call().unwrap().body_mut().read_to_string().unwrap();
         println!("{} bytes", body.len());
         assert!(body.contains("releases.win.json"));
     }
@@ -1130,7 +1130,7 @@ mod delta_tests {
 mod start_apply_tests {
     use super::applies_update_at_start;
 
-    /// A waiting update is applied when the user opens rustyfiles, and never by a process started behind the user's back.
+    /// A waiting update is applied when the user opens filEx, and never by a process started behind the user's back.
     #[test]
     fn only_a_start_the_user_means_applies_a_waiting_update() {
         for open in [None, Some(r"C:\Users\x\Documents"), Some("D:\\"), Some("report.pdf"), Some("--settings=dock"), Some("--settings=speed")] {

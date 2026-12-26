@@ -1,4 +1,4 @@
-//! Makes `assets/rustyfiles.ico` and `assets/rustyfiles.png` from the two logo SVGs: `cargo run -p rf-app --example make_icon`.
+//! Makes `assets/filex.ico` and `assets/filex.png` from the two logo SVGs: `cargo run -p rf-app --example make_icon`.
 //! Every size is drawn from the vector; 16 to 24 px use the small version. Sizes under 256 px are stored as plain bitmaps, which
 //! every reader of icons takes, and 256 px as a PNG.
 use resvg::{tiny_skia, usvg};
@@ -38,7 +38,7 @@ fn bitmap(pix: &tiny_skia::Pixmap) -> Vec<u8> {
 fn main() {
     let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
     let read = |n: &str| std::fs::read_to_string(assets.join(n)).unwrap();
-    let (big, small) = (read("rustyfiles.svg"), read("rustyfiles-small.svg"));
+    let (big, small) = (read("filex.svg"), read("filex-small.svg"));
     let images: Vec<(u32, Vec<u8>)> = [16u32, 20, 24, 32, 40, 48, 64, 96, 128, 256]
         .into_iter()
         .map(|px| {
@@ -61,6 +61,6 @@ fn main() {
     for (_, data) in &images {
         ico.extend(data);
     }
-    std::fs::write(assets.join("rustyfiles.ico"), ico).unwrap();
-    std::fs::write(assets.join("rustyfiles.png"), png(&draw(&big, 256))).unwrap();
+    std::fs::write(assets.join("filex.ico"), ico).unwrap();
+    std::fs::write(assets.join("filex.png"), png(&draw(&big, 256))).unwrap();
 }

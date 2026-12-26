@@ -1,5 +1,5 @@
 //! The undoing half of the default file manager (`default_fm`): the keys it writes and `disable`, which takes them away again. Its
-//! own file, with nothing but the registry crate, so that the Store edition's launcher (crates/rf-launcher, `rustyfiles-open`) can
+//! own file, with nothing but the registry crate, so that the Store edition's launcher (crates/rf-launcher, `filex-open`) can
 //! compile it in and undo the registration after the package is gone: an MSIX uninstall runs none of our code, and a folder verb
 //! left pointing at a removed program leaves Windows unable to open any folder (notes/design/2026-12-16-store-uninstall-safety.md).
 
@@ -10,24 +10,24 @@ pub const WIN_E_CLSID: &str = r"CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
 /// The Recycle Bin and This PC classes. Their desktop icons run the open verb (issue 2577).
 pub const RECYCLE_BIN_CLSID: &str = r"CLSID\{645FF040-5081-101B-9F08-00AA002F954E}";
 pub const THIS_PC_CLSID: &str = r"CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
-/// Shell classes whose open verb points at rustyfiles with a fixed shell name. The app maps
+/// Shell classes whose open verb points at filEx with a fixed shell name. The app maps
 /// each name to its own view.
 pub const SHELL_CLASS_VERBS: [(&str, &str); 2] = [
     (RECYCLE_BIN_CLSID, "shell:RecycleBinFolder"),
     (THIS_PC_CLSID, "shell:MyComputerFolder"),
 ];
 /// zip (CompressedFolder) and 7z, rar, tar, gz… (ArchiveFolder): their `open` verbs. Earlier
-/// versions pointed these at rustyfiles; no more: "Open with" then merged Windows' own handler
+/// versions pointed these at filEx; no more: "Open with" then merged Windows' own handler
 /// ("File Explorer") with ours into one entry with Explorer's name. Ours are removed.
 pub const ARCHIVE_VERBS: [&str; 2] = [r"CompressedFolder\shell\open", r"ArchiveFolder\shell\open"];
 
-/// Archive types rustyfiles browses, offered in Windows' Default apps and "Open with". Which
+/// Archive types filEx browses, offered in Windows' Default apps and "Open with". Which
 /// app opens them is the user's choice (Windows keeps it signed; no program may set it).
 /// (Windows types a file by its last extension: a `.tar.gz` is a `.gz` to it.)
 pub const ARCHIVE_EXTS: [&str; 13] = [".zip", ".7z", ".rar", ".tar", ".tgz", ".txz", ".tzst", ".tbz2", ".tbz", ".gz", ".bz2", ".xz", ".zst"];
-pub const PROGID: &str = "rustyfiles.Archive";
-/// Name under RegisteredApplications (`ms-settings:defaultapps?registeredAppUser=rustyfiles`).
-pub const APP_NAME: &str = "rustyfiles";
+pub const PROGID: &str = "filex.Archive";
+/// Name under RegisteredApplications (`ms-settings:defaultapps?registeredAppUser=filEx`).
+pub const APP_NAME: &str = "filex";
 
 /// `Software` for `Software\Classes` (tests use a scratch root).
 pub fn software_root(classes_root: &str) -> &str {
@@ -44,7 +44,7 @@ pub fn unregister_app(classes_root: &str) {
         }
     }
     let root = software_root(classes_root);
-    let _ = CURRENT_USER.remove_tree(format!(r"{root}\rustyfiles"));
+    let _ = CURRENT_USER.remove_tree(format!(r"{root}\filex"));
     if let Ok(k) = CURRENT_USER.options().read().write().open(format!(r"{root}\RegisteredApplications")) {
         let _ = k.remove_value(APP_NAME);
     }
@@ -55,7 +55,7 @@ pub fn verb_command(classes_root: &str, verb: &str) -> Option<String> {
 }
 
 pub fn ours(classes_root: &str, verb: &str) -> bool {
-    verb_command(classes_root, verb).is_some_and(|v| v.to_lowercase().contains("rustyfiles"))
+    verb_command(classes_root, verb).is_some_and(|v| v.to_lowercase().contains("filex"))
 }
 
 /// Our old archive verb overrides go (another app's own ones stay).
@@ -79,7 +79,7 @@ pub const HANDLER_CLASSES: [(&str, &str, &str, &str); 2] =
 
 /// Where the other handler's values are kept while ours stand in their place (see [`take_over_folders`]).
 pub fn backup_key(classes_root: &str) -> String {
-    format!(r"{}\rustyfiles\FolderHandlerBackup", software_root(classes_root))
+    format!(r"{}\filex\FolderHandlerBackup", software_root(classes_root))
 }
 
 /// The program a command line starts: the quoted first part, or up to the first space; `%VARIABLES%` in it are expanded.
@@ -177,6 +177,6 @@ pub fn is_enabled(classes_root: &str) -> bool {
     CURRENT_USER
         .open(format!(r"{classes_root}\Folder\shell\open\command"))
         .and_then(|k| k.get_string(""))
-        .map(|v| v.to_lowercase().contains("rustyfiles"))
+        .map(|v| v.to_lowercase().contains("filex"))
         .unwrap_or(false)
 }

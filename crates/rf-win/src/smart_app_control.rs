@@ -1,6 +1,6 @@
-//! Whether Smart App Control is on (issue 4165). It blocks programs and DLLs that are not signed or not reputable, and rustyfiles'
+//! Whether Smart App Control is on (issue 4165). It blocks programs and DLLs that are not signed or not reputable, and filEx'
 //! Open / Save dialog DLL (loaded into other programs, browsers above all) is not signed yet: the reporter's browser downloads were
-//! blocked until "rustyfiles in Open / Save dialogs" was turned off. The setting's card and the first-start question say so.
+//! blocked until "filEx in Open / Save dialogs" was turned off. The setting's card and the first-start question say so.
 //!
 //! The state is Microsoft's documented policy value `VerifiedAndReputablePolicyState` under
 //! `HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy` (readable without administrator rights): 0 off, 1 on (enforcing), 2 evaluation

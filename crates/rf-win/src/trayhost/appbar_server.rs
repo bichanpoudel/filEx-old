@@ -1,4 +1,4 @@
-//! Where the taskbar is, told by rustyfiles' own `Shell_TrayWnd` when there is no Explorer to ask (shell mode).
+//! Where the taskbar is, told by filEx' own `Shell_TrayWnd` when there is no Explorer to ask (shell mode).
 //!
 //! WHY (issue 4468): programs, and Windows' own notification banners, ask the taskbar where it stands with `SHAppBarMessage`
 //! (`ABM_GETTASKBARPOS`, `ABM_GETSTATE`). The tray host passes those on to Explorer's taskbar; as the Windows shell there is none, so

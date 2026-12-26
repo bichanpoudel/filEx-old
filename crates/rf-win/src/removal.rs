@@ -18,7 +18,7 @@
 //! of the way"). This module registered such a handle on every drive and did not listen for that word, so the handle that exists to
 //! let a drive go was the one that kept it: with no window showing the drive, every eject, from our sidebar, from Explorer or
 //! from any tool, could be refused as "in use". MEASURED with a mounted disc image and a plain lock request from another program:
-//! refused (error 5) while rustyfiles ran, given the moment rustyfiles was stopped, refused again when it was back. The answer is
+//! refused (error 5) while filEx ran, given the moment filEx was stopped, refused again when it was back. The answer is
 //! the one a removal query gets: close our handle, let the app let go, wait a moment. When the lock fails or is taken off again the
 //! drive is watched again (also by the timer, once the grace time is over).
 
@@ -101,7 +101,7 @@ fn start_inner(on_query_remove: impl Fn(char, Sender<()>) + Send + 'static) -> O
     let (tx, rx) = std::sync::mpsc::channel::<()>();
     let _ = std::thread::Builder::new().name("rf-removal".into()).spawn(move || unsafe {
         let hinst = GetModuleHandleW(None).unwrap_or_default();
-        let class = w!("rustyfiles.DeviceRemoval");
+        let class = w!("filex.DeviceRemoval");
         let wc = WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: hinst.into(), lpszClassName: class, ..Default::default() };
         RegisterClassW(&wc);
         // A hidden top-level window (not message-only): volume arrival broadcasts only reach those.
@@ -292,7 +292,7 @@ fn volume_word(guid: u128) -> Option<VolumeWord> {
 /// elsewhere, their watchers stop), for a bounded time. The drive is not watched again until the removal completes or fails, or
 /// the grace time passes.
 fn let_go(letter: char) {
-    // the process's own working directory is a handle on the drive too (issue 4225: rustyfiles.exe and directlook.exe, both started in
+    // the process's own working directory is a handle on the drive too (issue 4225: filex.exe and directlook.exe, both started in
     // the disk's root, were the two programs Windows named as holding it)
     if crate::ownfolder::leave_drive(letter) {
         log::info!("{letter}: is being removed; this process left its working directory on it");

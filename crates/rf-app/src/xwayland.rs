@@ -2,7 +2,7 @@
 //!
 //! With no Vulkan driver installed, wgpu falls back to OpenGL, and on Wayland its OpenGL backend finds no EGL configuration it
 //! accepts: it asks for ones that can also make pbuffers, and Mesa's Wayland displays offer window ones only (wgpu issue 11459).
-//! The window then failed to open, and rustyfiles went on running with no window at all. The X server of the same session
+//! The window then failed to open, and filEx went on running with no window at all. The X server of the same session
 //! (Xwayland) gives OpenGL the configuration it asks for, so the program switches to it once and opens the window there.
 
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -61,12 +61,12 @@ struct Tray {
 }
 
 static TRAY: OnceLock<Tray> = OnceLock::new();
-/// The icon the user chose for rustyfiles (Settings > Appearance > App icon, issue 1721); empty: the program's own.
+/// The icon the user chose for filEx (Settings > Appearance > App icon, issue 1721); empty: the program's own.
 static ICON_FILE: Mutex<String> = Mutex::new(String::new());
-/// The program's icon resource the tray shows when no icon file is set: 1 is rustyfiles', 2 DirectLook's (rf-app rustyfiles.rc).
+/// The program's icon resource the tray shows when no icon file is set: 1 is filEx', 2 DirectLook's (rf-app filex.rc).
 static ICON_RESOURCE: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(1);
 
-/// Which of the program's icon resources the tray shows (DirectLook, which runs in rustyfiles.exe, shows its own: 2).
+/// Which of the program's icon resources the tray shows (DirectLook, which runs in filex.exe, shows its own: 2).
 pub fn set_icon_resource(id: u16) {
     ICON_RESOURCE.store(id, std::sync::atomic::Ordering::Relaxed);
 }
@@ -86,7 +86,7 @@ fn tray() -> &'static Tray {
             .name("rf-tray".into())
             .spawn(move || unsafe {
                 let hinst = GetModuleHandleW(None).unwrap_or_default();
-                let class = w!("rustyfiles.Tray");
+                let class = w!("filex.Tray");
                 let wc = WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: hinst.into(), lpszClassName: class, ..Default::default() };
                 RegisterClassW(&wc);
                 let hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, class, w!(""), WS_POPUP, 0, 0, 0, 0, None, None, Some(hinst.into()), None)
@@ -127,7 +127,7 @@ pub fn hide() {
     post(Cmd::Hide);
 }
 
-/// The icon the user chose for rustyfiles (`None`: the program's own): on the icon now if it is shown, and whenever it is added
+/// The icon the user chose for filEx (`None`: the program's own): on the icon now if it is shown, and whenever it is added
 /// later. Before the tray has been used nothing is started for it, and the same icon again changes nothing (it comes with every
 /// change of the settings).
 pub fn set_icon_file(file: Option<&str>) {
@@ -140,7 +140,7 @@ pub fn set_icon_file(file: Option<&str>) {
     }
 }
 
-/// A notification (toast) from rustyfiles. Respects Focus Assist / quiet hours.
+/// A notification (toast) from filEx. Respects Focus Assist / quiet hours.
 pub fn notify(title: &str, body: &str) {
     post(Cmd::Notify { title: title.to_string(), body: body.to_string() });
 }
@@ -160,7 +160,7 @@ fn app_icon() -> HICON {
         }
         let hinst = GetModuleHandleW(None).unwrap_or_default();
         let (cx, cy) = (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON));
-        // resource id 1 = the app icon, 2 = DirectLook's (rustyfiles.rc; see `set_icon_resource`)
+        // resource id 1 = the app icon, 2 = DirectLook's (filex.rc; see `set_icon_resource`)
         let id = ICON_RESOURCE.load(std::sync::atomic::Ordering::Relaxed) as usize;
         LoadImageW(Some(hinst.into()), PCWSTR(id as *const u16), IMAGE_ICON, cx, cy, LR_DEFAULTCOLOR)
             .map(|h| HICON(h.0))
@@ -239,7 +239,7 @@ fn run_commands(hwnd: HWND) {
                 }
             }
             Cmd::Notify { title, body } => {
-                let temporary = ensure_icon(hwnd, "rustyfiles") && STATE.with(|s| s.borrow().0.is_none());
+                let temporary = ensure_icon(hwnd, "filex") && STATE.with(|s| s.borrow().0.is_none());
                 let mut nid = base(hwnd);
                 nid.uFlags = NIF_INFO;
                 nid.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
@@ -323,7 +323,7 @@ fn menu(hwnd: HWND) {
         // required so the menu closes when clicking elsewhere
         let _ = SetForegroundWindow(hwnd);
         // dark or light as the app is, like its other Windows menus (the tray icon's menu was always light: Discord, 2026-11-23,
-        // "when i right click its light, not dark - despite me having darkmode in win11 and same in rustyfiles")
+        // "when i right click its light, not dark - despite me having darkmode in win11 and same in filEx")
         crate::menu_theme::apply();
         let id = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, Some(0), hwnd, None);
         let _ = DestroyMenu(m);

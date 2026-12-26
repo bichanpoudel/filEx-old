@@ -175,7 +175,7 @@ pub fn way(minimized: bool, restore_taken: bool) -> Way {
 
 /// Whether a restore from the dock goes without DWM's animation ([`disable_transitions`]).
 ///
-/// With no Explorer (issue 2086) on any Windows. And on Windows 10 in every mode: two reports from Windows 10 (the rustyfiles
+/// With no Explorer (issue 2086) on any Windows. And on Windows 10 in every mode: two reports from Windows 10 (the filEx
 /// Discord, 2026-12-18; builds 19044 and 19045, the Dock standing in for the taskbar while Explorer runs underneath) describe the
 /// same thing as issue 2086: a click on the icon of a minimised app gives it the keyboard (Alt+F4 closes it) but the window is
 /// not seen until the next window change; with Windows' "Animate windows when minimizing and maximizing" off it came up every

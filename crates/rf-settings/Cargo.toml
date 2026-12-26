@@ -3,7 +3,7 @@ name = "rf-settings"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "rustyfiles' settings: the values, their defaults, and reading, migrating and writing settings.toml"
+description = "filex' settings: the values, their defaults, and reading, migrating and writing settings.toml"
 
 [dependencies]
 rf-core.workspace = true

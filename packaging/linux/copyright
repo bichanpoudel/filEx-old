@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: rustyfiles
-Upstream-Contact: gelenmedya <https://github.com/gelenmedya/rustyfiles>
-Source: https://github.com/gelenmedya/rustyfiles
+Upstream-Name: filex
+Upstream-Contact: gelenmedya <https://github.com/bichanpoudel/filEx>
+Source: https://github.com/bichanpoudel/filEx
 
 Files: *
 Copyright: 2026 Özer Güzel (gelenmedya)

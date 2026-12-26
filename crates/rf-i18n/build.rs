@@ -22,7 +22,7 @@ fn locales() {
         .collect();
     found.sort();
     // A `static`, not a `const`: a const is written out again where it is used, and the release build came to hold every translation
-    // twice (6.8 MB more in rustyfiles.exe and in directlook.exe, seen in 0.9.8 against 0.9.4, and a start some 14 ms longer: issue 289).
+    // twice (6.8 MB more in filex.exe and in directlook.exe, seen in 0.9.8 against 0.9.4, and a start some 14 ms longer: issue 289).
     // Each file is stored DEFLATED and opened when its language is first used: 13 MB of JSON took that much of the program, which is
     // read from the disk at every start (~2 ms a MB measured on 2026-12-20), and the download carried it for every language.
     let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());

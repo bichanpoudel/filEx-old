@@ -660,7 +660,7 @@ Notes with special chars: & < > " '
     assert!(manifest.release_notes.contains("& < > \" '"));
 }
 
-/// A real update package is read whole (rustyfiles' own test, for changes of the zip crate): `RF_TEST_NUPKG` names a
+/// A real update package is read whole (filEx' own test, for changes of the zip crate): `RF_TEST_NUPKG` names a
 /// `-full.nupkg`; its manifest is read, and every entry is read to its end, which checks each entry's CRC.
 ///
 ///     RF_TEST_NUPKG=<path> cargo test -p velopack --lib a_release_package_is_read_whole -- --ignored --nocapture
@@ -684,7 +684,7 @@ fn a_release_package_is_read_whole() {
         }
     }
     println!("package {} {} main_exe {} entries {} names {} bytes {}", manifest.id, manifest.version, manifest.main_exe, files, names.len(), bytes);
-    assert_eq!(manifest.id, "rustyfiles");
-    assert!(names.iter().any(|n| n.ends_with("rustyfiles.exe")), "the app's own exe is in the package");
+    assert_eq!(manifest.id, "filex");
+    assert!(names.iter().any(|n| n.ends_with("filex.exe")), "the app's own exe is in the package");
     assert!(bytes > 50 << 20, "the entries were read, not only listed");
 }

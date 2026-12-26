@@ -363,8 +363,8 @@ fn attrs_from(v: [Option<bool>; 7]) -> Attrs {
 
 /// What the Shortcut tab's "Run as administrator" box shows (issue 3880): Windows starts a shortcut elevated from the
 /// shortcut's own flag (`SLDF_RUNAS_USER`, what Explorer's Advanced dialog sets) or from the target program's
-/// compatibility setting (`RUNASADMIN`, the Compatibility tab's box). It is on when either of the two RustyFiles writes
-/// asks for it, partly on (None) when only the all-users setting, which RustyFiles only reads, does.
+/// compatibility setting (`RUNASADMIN`, the Compatibility tab's box). It is on when either of the two filEx writes
+/// asks for it, partly on (None) when only the all-users setting, which filEx only reads, does.
 fn admin_box(link: bool, compat: bool, all_users: bool) -> Option<bool> {
     if link || compat {
         Some(true)
@@ -1601,7 +1601,7 @@ impl PropsView {
             })),
         ];
         if admin_on.is_none() {
-            // the all-users compatibility setting still runs it as administrator; RustyFiles writes this user's settings only
+            // the all-users compatibility setting still runs it as administrator; filEx writes this user's settings only
             link_card.push(note(p, t!("Bu program tüm kullanıcılar için yönetici olarak çalıştırılıyor; Windows özelliklerinden kapatabilirsiniz.")));
         }
         let t2 = target.clone();
@@ -2611,7 +2611,7 @@ mod tests {
         assert_eq!(admin_box(true, false, false), Some(true));
         assert_eq!(admin_box(false, true, false), Some(true));
         assert_eq!(admin_box(true, true, false), Some(true));
-        assert_eq!(admin_box(false, false, true), None, "only the all-users setting, which RustyFiles reads and does not write");
+        assert_eq!(admin_box(false, false, true), None, "only the all-users setting, which filEx reads and does not write");
         assert_eq!(admin_box(false, true, true), Some(true));
         // unticking it clears both places that start the shortcut elevated; ticking it sets the shortcut's own flag only
         assert_eq!(admin_click(true, false), (false, false));

@@ -1,5 +1,5 @@
 # cargo-deny: what the dependency tree may hold. Run `cargo deny check` (CI runs it on every pull request).
-# Why: rustyfiles is MIT, so a crate that is only GPL or AGPL must never come in by accident (a dependency of a dependency
+# Why: filex is MIT, so a crate that is only GPL or AGPL must never come in by accident (a dependency of a dependency
 # included); known vulnerable crate versions are caught before a release; and a crate pulled in twice in two versions is shown.
 
 [graph]

@@ -521,9 +521,9 @@ impl TrayWindow for Win32Window {
     fn mirror(&mut self, explorer_tray: Option<isize>) {
         let Some(me) = self.hwnd else { return };
         let Some(t) = explorer_tray else {
-            // No Explorer (rustyfiles as the Windows shell): there is no taskbar to copy the facts from, and the one programs need
+            // No Explorer (filEx as the Windows shell): there is no taskbar to copy the facts from, and the one programs need
             // most was never set at all: `TaskbandHWND`, the window their taskbar calls go to. So no badge ever reached the dock
-            // in shell mode (reported on the rustyfiles Discord for Discord and Teams; measured on Windows 11 26300 as the shell
+            // in shell mode (reported on the filEx Discord for Discord and Teams; measured on Windows 11 26300 as the shell
             // with the setting on: our `Shell_TrayWnd` had no such property). Our own taskband window is named while the dock
             // wants the badges, and nothing is named otherwise, as before.
             EXPLORER_BAND.with(|e| e.set(0));
@@ -599,7 +599,7 @@ impl TrayWindow for Win32Window {
 }
 
 const CHILD_CLASS_W: PCWSTR = w!("TrayNotifyWnd");
-const BAND_CLASS_W: PCWSTR = w!("RustyfilesTaskband");
+const BAND_CLASS_W: PCWSTR = w!("FilexTaskband");
 /// "TaskbandHWND" in UTF-16, without its NUL.
 const TASKBAND_W: &[u16] = &[84, 97, 115, 107, 98, 97, 110, 100, 72, 87, 78, 68];
 
@@ -900,12 +900,12 @@ fn host_thread(cfg: &TrayHostConfig, shared: Arc<Shared>, hs: &Handshake, ready:
     }
     let tc = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
     TASKBAR_CREATED.with(|c| c.set(tc));
-    let exe = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "rustyfiles.exe".into());
+    let exe = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "filex.exe".into());
     let relay = RelayCore::new(Win32Finder, Win32Sender { timeout_ms: FORWARD_TIMEOUT_MS }, SelfIdentity { hwnd: 0, pid: std::process::id(), exe });
     let core_cfg = CoreConfig {
         log_only: cfg.log_only,
         rect_packing: if cfg.log_only { None } else { cfg.rect_packing },
-        answer_first_add_as_explorer: std::env::var("RUSTYFILES_TRAY_ANSWER_AS_EXPLORER").is_ok_and(|v| v.trim() == "1"),
+        answer_first_add_as_explorer: std::env::var("FILEX_TRAY_ANSWER_AS_EXPLORER").is_ok_and(|v| v.trim() == "1"),
     };
     let core = Rc::new(Core::new(shared, core_cfg, Box::new(relay), Box::new(Win32Pixels), Arc::new(Win32Owners), Box::new(SystemClock)));
     core.set_appbar_server(Box::new(Win32AppBar));
@@ -1121,12 +1121,12 @@ mod gdi_tests {
         assert!(!reclaim_own_shared_handle(0));
         assert!(!reclaim_own_shared_handle(0x1234));
         assert!(!reclaim_own_shared_handle(-1));
-        let atom = unsafe { GlobalAddAtomW(w!("rustyfiles_test_non_marc_atom")) };
+        let atom = unsafe { GlobalAddAtomW(w!("filex_test_non_marc_atom")) };
         assert!(atom >= 0xC000);
         assert!(!reclaim_own_shared_handle(atom as isize), "unrelated global atoms must never be freed");
         let mut buf = [0u16; 64];
         let len = unsafe { GlobalGetAtomNameW(atom, &mut buf) } as usize;
-        assert_eq!(String::from_utf16_lossy(&buf[..len]), "rustyfiles_test_non_marc_atom");
+        assert_eq!(String::from_utf16_lossy(&buf[..len]), "filex_test_non_marc_atom");
         unsafe {
             GlobalDeleteAtom(atom);
         }

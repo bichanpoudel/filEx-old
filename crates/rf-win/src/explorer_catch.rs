@@ -1,13 +1,13 @@
 //! Explorer windows that other programs open, taken over: the window is read (its folder and the selected item), closed, and the
-//! same place is opened in rustyfiles. An option, off by default.
+//! same place is opened in filEx. An option, off by default.
 //!
 //! WHY (issue 37: download managers such as IDM and Mister Download Manager opened File Explorer for "Open containing folder"
-//! although rustyfiles is the default file manager). Such a program starts `explorer.exe /select,"<file>"` by name, so nothing
-//! that decides the default is asked; the only thing rustyfiles can do is notice the window that appears.
+//! although filEx is the default file manager). Such a program starts `explorer.exe /select,"<file>"` by name, so nothing
+//! that decides the default is asked; the only thing filEx can do is notice the window that appears.
 //!
 //! HOW. A WinEvent hook (out of context, no code in Explorer) reports every window shown; a top-level `CabinetWClass` window not
 //! seen before is looked at a moment later (its view has to be there), through the shell's list of its windows. A window whose
-//! folder is no file-system folder (This PC, Control Panel) is left alone, and so is every window shown while rustyfiles itself
+//! folder is no file-system folder (This PC, Control Panel) is left alone, and so is every window shown while filEx itself
 //! is opening Explorer ([`quiet_for`]).
 
 use std::collections::HashSet;
@@ -34,7 +34,7 @@ pub struct Caught {
 
 static ON: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
-/// Until when (milliseconds since 1970) a new Explorer window is left alone: rustyfiles is opening one itself.
+/// Until when (milliseconds since 1970) a new Explorer window is left alone: filEx is opening one itself.
 static QUIET_UNTIL: AtomicU64 = AtomicU64::new(0);
 static HANDLER: Mutex<Option<Box<dyn Fn(Caught) + Send>>> = Mutex::new(None);
 
@@ -47,7 +47,7 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-/// Leaves the Explorer windows that appear in the next `d` alone: rustyfiles is opening Explorer itself (a place it hands back,
+/// Leaves the Explorer windows that appear in the next `d` alone: filEx is opening Explorer itself (a place it hands back,
 /// "Open in File Explorer"). The moment is also written where the resident process can read it. The process that hands a shell
 /// place to Explorer ends at once and the window hook lives in the resident process. A signal held only in memory here never
 /// reaches that hook and Control Panel is veiled and given back behind the window in front (issue 4557).
@@ -59,7 +59,7 @@ pub fn quiet_for(d: Duration) {
 
 /// Where the quiet moment is shared between the short lived process and the resident process.
 fn quiet_log() -> PathBuf {
-    std::env::temp_dir().join("rustyfiles-explorer-quiet.txt")
+    std::env::temp_dir().join("filex-explorer-quiet.txt")
 }
 
 /// The quiet moment a shared note holds. Anything unreadable is no quiet at all.
@@ -67,7 +67,7 @@ fn quiet_until_in(text: &str) -> u64 {
     text.trim().parse().unwrap_or(0)
 }
 
-/// True while rustyfiles itself is opening Explorer. The shared note counts beside the memory of this process.
+/// True while filEx itself is opening Explorer. The shared note counts beside the memory of this process.
 fn quiet_now() -> bool {
     let now = now_ms();
     if now < QUIET_UNTIL.load(Ordering::Relaxed) {
@@ -233,7 +233,7 @@ fn look_at_waiting() {
     }
 }
 
-/// The command line that shows a caught place in rustyfiles: the selected item in its folder, or the folder.
+/// The command line that shows a caught place in filEx: the selected item in its folder, or the folder.
 pub fn args_for(c: &Caught) -> Vec<std::ffi::OsString> {
     match &c.selected {
         Some(item) if item.parent() == Some(c.folder.as_path()) => {

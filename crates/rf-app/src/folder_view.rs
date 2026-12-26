@@ -317,7 +317,7 @@ fn hover_media_cache() -> &'static parking_lot::Mutex<HoverMediaMap> {
 /// WHY (issue 3413, 1.2.2: five PNGs of 16 to 512 px exported again from Illustrator under the same names showed each other's
 /// sizes in the hover card, with the right names). The details were kept by the path alone and never read again, so a file
 /// replaced under its name showed the picture size, the duration or the page count of the file that had been there before,
-/// until rustyfiles was restarted.
+/// until filEx was restarted.
 fn hover_media_kept(map: &HoverMediaMap, path: &Path, stamp: HoverStamp) -> Option<Arc<HoverMedia>> {
     map.get(path).filter(|(read_for, _)| *read_for == stamp).map(|(_, media)| media.clone())
 }
@@ -1430,7 +1430,7 @@ enum Msg {
 /// The step a search is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SearchStage {
-    /// rustyfiles' own name index.
+    /// filEx' own name index.
     Index,
     /// Windows Search (names and contents) is asked.
     Windows,
@@ -1544,8 +1544,8 @@ mod folder_tooltip_size_tests {
     }
 
     #[test]
-    fn hover_measuring_is_off_until_asked_for() {
-        assert!(!crate::settings::Settings::default().folder_size_on_hover);
+    fn hover_measuring_is_on_from_the_start() {
+        assert!(crate::settings::Settings::default().folder_size_on_hover);
     }
 
     #[test]
@@ -1756,7 +1756,7 @@ pub struct FolderView {
     /// Tagged paths → (order, name) of their first tag, as of the last grouping by tag.
     tag_snap: Arc<std::collections::HashMap<PathBuf, (u32, String)>>,
     /// The folders of this listing that have Windows tags (from their `desktop.ini`), with the first of them: what Group by Tag uses
-    /// for a folder without a tag of rustyfiles' own (issue 655). Read off the UI thread when grouping by tag.
+    /// for a folder without a tag of filEx' own (issue 655). Read off the UI thread when grouping by tag.
     win_tags: Arc<std::collections::HashMap<PathBuf, String>>,
     /// Details rows (headers + items) when grouping; empty = identity with `visible`.
     rows: Vec<Row>,
@@ -2596,7 +2596,7 @@ impl FolderView {
             self.recycle = None; // fresh listing each visit
             self._bin_sub = None;
         }
-        // an archive browsed here: Windows' default app for archives can be rustyfiles too (a tip, once; suggest.rs)
+        // an archive browsed here: Windows' default app for archives can be filEx too (a tip, once; suggest.rs)
         if let Location::Path(path) = &to {
             if crate::archive_view::may_be_archive_name(path) {
                 crate::suggest::wanted(crate::suggest::Tip::Archives, cx);
@@ -3394,7 +3394,7 @@ impl FolderView {
             return None;
         }
         let e = self.entries.get(ei as usize)?;
-        // links are left out: rustyfiles draws their arrow itself
+        // links are left out: filEx draws their arrow itself
         if !e.link && !self.overlay_asked.contains(&e.name) {
             let name = e.name.clone();
             self.overlay_asked.insert(name.clone());
@@ -3718,7 +3718,7 @@ impl FolderView {
     }
 
     pub(crate) fn selected_is_single_dir(&self) -> bool {
-        // (Home's recent item, with rustyfiles' menu on it; and a selection left over where the rows are gone is read with `get`,
+        // (Home's recent item, with filEx' menu on it; and a selection left over where the rows are gone is read with `get`,
         // not by index)
         if let Some(p) = self.home_target() {
             return p.is_dir();
@@ -3726,7 +3726,7 @@ impl FolderView {
         self.selected.len() == 1 && self.selected.iter().all(|&i| self.entries.get(i as usize).is_some_and(|e| e.is_dir()))
     }
 
-    /// Settings › "rustyfiles' menu on Recent items" (issue 594): on Home, the recent item a click or a right click selected stands
+    /// Settings › "filEx' menu on Recent items" (issue 594): on Home, the recent item a click or a right click selected stands
     /// for the selection, so that the menu's commands (open, delete, copy, cut, properties, Windows' own) act on it. (Not "only with
     /// nothing selected": Home has no rows of its own, so a selection there is one left over from the folder before.)
     pub(crate) fn home_target(&self) -> Option<PathBuf> {
@@ -8509,7 +8509,7 @@ impl FolderView {
             }
             LocationWay::NewTab => cx.emit(FolderEvent::OpenInNewTabSelecting(loc, name)),
             // (a window of its own with the file selected: what a second launch with Explorer's `/select,` gives)
-            LocationWay::NewWindow => crate::dock::actions::run_rustyfiles(crate::dock::actions::show_in_folder_args(target)),
+            LocationWay::NewWindow => crate::dock::actions::run_filex(crate::dock::actions::show_in_folder_args(target)),
         }
     }
 
@@ -9137,7 +9137,7 @@ impl FolderView {
     }
 
     pub fn open_selected(&mut self, cx: &mut Context<Self>) {
-        // Home's recent item, from rustyfiles' menu on it
+        // Home's recent item, from filEx' menu on it
         if let Some(path) = self.home_target() {
             if path.is_dir() {
                 self.navigate(Location::Path(path), cx);
@@ -9989,6 +9989,14 @@ impl FolderView {
                     self.folder_sizes.get(&p).and_then(|s| s.shown(on_disk))
                 }
             });
+            // what the Size column weighs the text by: a folder counts once its size is known
+            let weigh = match &dir_path {
+                Some(d) => match self.folder_sizes.get(d) {
+                    Some(DirSize::Done(s)) => DirSize::bytes(*s, on_disk),
+                    _ => 0,
+                },
+                None => self.entries[ei as usize].size,
+            };
             let calc_link = dir_path.filter(|_| dir_size.is_none());
             let e = &self.entries[ei as usize];
             let selected = self.selected.contains(&ei);
@@ -10366,7 +10374,8 @@ impl FolderView {
                         .flex_shrink_0()
                         .px_2()
                         .flex()
-                        .text_color(p.text_secondary)
+                        // changed in the last day: in the main text colour, so today's work is found at a glance
+                        .text_color(if changed_lately(e.modified_ms, chrono::Local::now().timestamp_millis()) { p.text } else { p.text_secondary })
                         .whitespace_nowrap()
                         .overflow_hidden()
                         .text_ellipsis()
@@ -10426,7 +10435,11 @@ impl FolderView {
                         ),
                         None => {
                             let text = if !e.is_dir() { format::size(e.size) } else { dir_size.clone().unwrap_or_default() };
-                            cell.text_color(p.text_secondary).text_ellipsis().child(Self::held_text(text, cx))
+                            // big things stand out: from 100 MB in the main text colour, from 1 GB bold as well
+                            cell.text_color(if weigh >= BIG_SIZE { p.text } else { p.text_secondary })
+                                .when(weigh >= HUGE_SIZE, |d| d.font_weight(FontWeight::SEMIBOLD))
+                                .text_ellipsis()
+                                .child(Self::held_text(text, cx))
                         }
                     };
                     cells.push((ColKey::Size, cell.into_any_element()));
@@ -10495,8 +10508,14 @@ impl FolderView {
             empty_state(p, L::LoaderCircle, text, "").into_any_element()
         } else if shown == 0 && !self.loading {
             // (a search that found nothing is no empty folder)
-            let msg = if self.filter.query.is_empty() && !matches!(self.location(), Location::Search { .. }) { t!("Bu klasör boş") } else { t!("Eşleşen öğe yok") };
-            empty_state(p, L::FolderOpen, msg.to_string(), "").into_any_element()
+            let empty_folder = self.filter.query.is_empty() && !matches!(self.location(), Location::Search { .. });
+            let (icon, msg, sub) = if empty_folder {
+                let sub = if matches!(self.location(), Location::Path(_)) { crate::i18n::tx("Dosyaları buraya sürükleyin ya da yeni bir şey oluşturmak için sağ tıklayın", "Drag files here, or right-click to create something new") } else { "" };
+                (L::FolderOpen, t!("Bu klasör boş"), sub)
+            } else {
+                (L::Search, t!("Eşleşen öğe yok"), crate::i18n::tx("Daha kısa bir ad deneyin ya da filtreyi temizleyin", "Try a shorter name, or clear the filter"))
+            };
+            empty_state(p, icon, msg.to_string(), sub).into_any_element()
         } else if self.view_mode == ViewMode::Columns {
             self.render_columns(p, cx)
         } else if self.column_list(cx) {
@@ -11731,7 +11750,7 @@ impl FolderView {
                             this.home_selected = Some(target.clone());
                             this.home_tile = None;
                             cx.notify();
-                            // Settings › "rustyfiles' menu on Recent items" (issue 594): its own menu, as on any item of a folder
+                            // Settings › "filEx' menu on Recent items" (issue 594): its own menu, as on any item of a folder
                             if crate::settings::home_recent_own_menu() {
                                 this.show_context_menu(false, window, cx);
                                 return;
@@ -11952,7 +11971,7 @@ impl FolderView {
                 v_flex()
                     .p_6()
                     .gap_4()
-                    // what makes the most of rustyfiles, until closed (suggest.rs)
+                    // what makes the most of filEx, until closed (suggest.rs)
                     .when(crate::suggest::quick_setup_shown(cx), |d| d.child(crate::suggest::quick_setup(p, avail, cx)).child(div().h_2()))
                     .children(drive_sections)
                     .when(shown("quick"), |d| d.child(div().h_2()).child(section(t!("Hızlı Erişim"))).child(pinned_grid))
@@ -13180,6 +13199,23 @@ fn same_root(root: &Path, path: &Path) -> bool {
     r.len() == 2 && r.ends_with(':') && r == norm(path)
 }
 
+/// From this size the Size column's text is in the main colour, and from the next one it is bold too.
+const BIG_SIZE: u64 = 100 << 20;
+const HUGE_SIZE: u64 = 1 << 30;
+
+/// Whether a date lies within the last 24 hours (a date in the future does not count). Pure.
+fn changed_lately(modified_ms: i64, now_ms: i64) -> bool {
+    (0..24 * 60 * 60 * 1000).contains(&(now_ms - modified_ms))
+}
+
+#[cfg(test)]
+#[core::prelude::v1::test]
+fn only_the_last_day_is_lately() {
+    let now = 1_800_000_000_000;
+    assert!(changed_lately(now, now) && changed_lately(now - 86_399_999, now));
+    assert!(!changed_lately(now - 86_400_000, now) && !changed_lately(now + 1, now) && !changed_lately(0, now));
+}
+
 fn empty_state(p: &Palette, icon: L, title: String, sub: &'static str) -> impl IntoElement {
     v_flex()
         .flex_1()
@@ -13187,8 +13223,18 @@ fn empty_state(p: &Palette, icon: L, title: String, sub: &'static str) -> impl I
         .items_center()
         .justify_center()
         .gap_2()
-        .child(Icon::new(icon).size(px(40.)).text_color(p.text_tertiary))
-        .child(div().text_color(p.text_secondary).child(title))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(88.))
+                .mb_1()
+                .rounded_full()
+                .bg(p.accent.opacity(0.10))
+                .child(Icon::new(icon).size(px(40.)).text_color(p.accent)),
+        )
+        .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(title))
         .when(!sub.is_empty(), |d| d.child(div().text_xs().text_color(p.text_tertiary).child(sub)))
 }
 
@@ -13262,7 +13308,7 @@ pub(crate) fn shortcut_folder(link: &std::path::Path) -> Option<PathBuf> {
     rf_win::shortcut::resolve(link).ok().map(|i| i.target).filter(|t| !t.as_os_str().is_empty() && t.is_dir())
 }
 
-/// [`open_in_background`] for a file that may be a shortcut to a folder: that folder is handed to `folder` (to open it in rustyfiles,
+/// [`open_in_background`] for a file that may be a shortcut to a folder: that folder is handed to `folder` (to open it in filEx,
 /// as a folder would be), anything else goes to the shell as before. The link is read off the UI thread.
 pub(crate) fn open_file_or_link(path: PathBuf, cx: &mut App, folder: impl FnOnce(PathBuf, &mut App) + 'static) {
     if !is_lnk(&path) {
@@ -13286,7 +13332,7 @@ fn remote_open_dir(url: &std::path::Path) -> PathBuf {
     let folder = url.parent().map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     // FNV-1a: the same folder gets the same name in every run, and the address (which can hold an FTP password) is not written out
     let hash = folder.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
-    std::env::temp_dir().join("rustyfiles-ftp").join(format!("{hash:016x}"))
+    std::env::temp_dir().join("filex-ftp").join(format!("{hash:016x}"))
 }
 
 pub(crate) fn open_in_background(path: PathBuf, cx: &mut App) {
@@ -13793,10 +13839,10 @@ fn autoscroll_layer(anchor: Point<Pixels>, p: &Palette, cx: &mut Context<FolderV
         .into_any_element()
 }
 
-/// `RUSTYFILES_TRACE_LIVE=1`: log listing and live-update timings (benchmarks).
+/// `FILEX_TRACE_LIVE=1`: log listing and live-update timings (benchmarks).
 fn trace_live() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("RUSTYFILES_TRACE_LIVE").is_some())
+    *ON.get_or_init(|| std::env::var_os("FILEX_TRACE_LIVE").is_some())
 }
 
 /// What the first click of a possible double click was made on: the listing it was made in (`FolderView::load_serial`) and the
@@ -15528,7 +15574,7 @@ mod remote_open_dir_tests {
         assert_ne!(a, remote_open_dir(Path::new("sftp://me@h/srv/b/notes.txt")), "another folder");
         assert_ne!(a, remote_open_dir(Path::new("sftp://me@other/srv/a/notes.txt")), "another server");
         assert_ne!(remote_open_dir(Path::new("sftp://me@h/x.txt")), remote_open_dir(Path::new("sftp://me@g/x.txt")), "two servers' roots");
-        assert!(a.starts_with(std::env::temp_dir().join("rustyfiles-ftp")));
+        assert!(a.starts_with(std::env::temp_dir().join("filex-ftp")));
         let ftp = remote_open_dir(Path::new("ftp://user:secret@h/a/notes.txt"));
         assert!(!ftp.to_string_lossy().contains("secret"), "a password in the address is not written out");
     }

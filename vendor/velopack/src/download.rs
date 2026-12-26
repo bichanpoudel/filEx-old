@@ -39,7 +39,7 @@ where
     let agent = get_download_agent(options)?;
     let mut req = agent.get(url);
     if !has_user_agent(options) {
-        req = req.header("User-Agent", "rustyfiles");
+        req = req.header("User-Agent", "filex");
     }
     if let Some(options) = options {
         for header in &options.Headers {
@@ -92,7 +92,7 @@ pub fn download_url_as_string(url: &str, options: Option<&HttpOptions>) -> Resul
     let agent = get_download_agent(options)?;
     let mut req = agent.get(url);
     if !has_user_agent(options) {
-        req = req.header("User-Agent", "rustyfiles");
+        req = req.header("User-Agent", "filex");
     }
     if let Some(options) = options {
         for header in &options.Headers {
@@ -112,7 +112,7 @@ fn has_user_agent(options: Option<&HttpOptions>) -> bool {
     options.is_some_and(|o| o.Headers.iter().any(|h| h.Name.eq_ignore_ascii_case("User-Agent")))
 }
 
-/// rustyfiles: a refused update check used to show only the bare status code because the answer body was thrown away
+/// filEx: a refused update check used to show only the bare status code because the answer body was thrown away
 /// (issue 2240). GitHub puts the reason in that body. Keep the reason so the card can say why it was refused.
 fn status_error(status: u16, body: &str) -> Error {
     match server_message(body) {
@@ -130,7 +130,7 @@ fn server_message(body: &str) -> Option<String> {
 }
 
 fn get_download_agent(options: Option<&HttpOptions>) -> Result<ureq::Agent, Error> {
-    // rustyfiles (issue 3752): a check downloads the release feed of every release, one after another. Building a new
+    // filEx (issue 3752): a check downloads the release feed of every release, one after another. Building a new
     // agent here for each of them paid for a new TLS handshake every time; one agent for the process keeps its
     // connection pool, and clones of an agent share that pool.
     static SHARED: OnceLock<ureq::Agent> = OnceLock::new();
@@ -145,8 +145,8 @@ fn build_download_agent(timeout_ms: u64) -> ureq::Agent {
     // let tls_builder = native_tls::TlsConnector::builder();
     // let tls_connector = tls_builder.build()?;
     // Ok(ureq::AgentBuilder::new().tls_connector(tls_connector.into()).build())
-    // rustyfiles: trust what Windows trusts (its certificate store and policy) instead of only the roots built into the program, so
-    // updates work behind a proxy, a filter or a company network that adds its own root certificate (rustyfiles issue 121).
+    // filEx: trust what Windows trusts (its certificate store and policy) instead of only the roots built into the program, so
+    // updates work behind a proxy, a filter or a company network that adds its own root certificate (filEx issue 121).
     let mut config = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());

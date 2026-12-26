@@ -1,6 +1,6 @@
 # Start-up programs list and its dry run (`rf_win::startup`)
 
-When rustyfiles is the Windows shell, Explorer does not run, so nobody starts the programs Windows starts at sign-in. This module
+When filEx is the Windows shell, Explorer does not run, so nobody starts the programs Windows starts at sign-in. This module
 lists them, plans a run, and holds the (never yet run) code that would do the run. Beside Explorer only the list and the dry-run
 plan are used: Explorer has already started everything.
 
@@ -69,7 +69,7 @@ window and starts nothing.
 
 ## Wallpaper Engine at sign-in
 
-With RustyFiles as the shell and its live wallpaper host running, enabled
+With filEx as the shell and its live wallpaper host running, enabled
 `wallpaper32.exe` and `wallpaper64.exe` startup entries join the early launch
 group. They avoid the ordinary two-second settle and half-second per-app gaps.
 This does not change CPU priority, create startup entries, or schedule Steam,

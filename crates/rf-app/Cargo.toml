@@ -6,11 +6,11 @@ license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "rustyfiles"
+name = "filex"
 path = "src/main.rs"
 
 [dependencies]
-# the speed test asks rustyfiles.com for a short result link (already in the tree through velopack)
+# the speed test asks github.com/bichanpoudel/filEx for a short result link (already in the tree through velopack)
 # socks-proxy: a SOCKS5 proxy in ALL_PROXY is used, not refused (issue 1243: the update check failed with "Connection refused"). The
 # feature has no dependencies of its own, and it reaches Velopack's downloads too (one ureq in the tree).
 # win-system-proxy: Windows' Internet Settings proxy (ProxyEnable/ProxyServer in the registry) is used when no environment proxy is set

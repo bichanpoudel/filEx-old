@@ -19,8 +19,8 @@ action = "seasonal"
 en = "Snow on the desktop"
 tr = "Masaüstüne kar yağıyor"
 [card.text]
-en = "In season, snow falls over the wallpaper of rustyfiles' desktop, behind the icons. Sliders set how many flakes, how big, how fast and how far they sway."
-tr = "Mevsimi gelince rustyfiles'ın masaüstünde duvar kâğıdının üzerine, simgelerin arkasına kar yağıyor. Kar tanesi sayısını, boyutunu, düşme hızını ve yana salınımını sürgülerle ayarlıyorsunuz."
+en = "In season, snow falls over the wallpaper of filex' desktop, behind the icons. Sliders set how many flakes, how big, how fast and how far they sway."
+tr = "Mevsimi gelince filex'ın masaüstünde duvar kâğıdının üzerine, simgelerin arkasına kar yağıyor. Kar tanesi sayısını, boyutunu, düşme hızını ve yana salınımını sürgülerle ayarlıyorsunuz."
 
 [[card]]
 icon = "move-vertical"

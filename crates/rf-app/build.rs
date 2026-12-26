@@ -1,6 +1,6 @@
 /// "b241ace" (plus "+" when the tree had uncommitted changes) and a time, shown next to the
 /// version so every copy says which code it is. The time is the commit's, so the stamp only
-/// changes with a commit or a checkout; RUSTYFILES_STAMP_BUILD=1 stamps the build time instead.
+/// changes with a commit or a checkout; FILEX_STAMP_BUILD=1 stamps the build time instead.
 ///
 /// Git runs with --no-optional-locks: a plain `git status` rewrites .git/index, and anything
 /// watching it (as this script used to) then rebuilt rf-app on every build.
@@ -17,14 +17,14 @@ fn build_info() {
     let hash = git(&["rev-parse", "--short=7", "HEAD"]).unwrap_or_else(|| "unknown".into());
     let dirty = git(&["status", "--porcelain", "--untracked-files=no"]).is_some_and(|s| !s.is_empty());
     let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let secs = if std::env::var_os("RUSTYFILES_STAMP_BUILD").is_some() {
+    let secs = if std::env::var_os("FILEX_STAMP_BUILD").is_some() {
         now()
     } else {
         git(&["log", "-1", "--format=%ct"]).and_then(|s| s.parse().ok()).unwrap_or_else(now)
     };
-    println!("cargo:rustc-env=RUSTYFILES_COMMIT={hash}{}", if dirty { "+" } else { "" });
-    println!("cargo:rustc-env=RUSTYFILES_BUILT={secs}");
-    println!("cargo:rerun-if-env-changed=RUSTYFILES_STAMP_BUILD");
+    println!("cargo:rustc-env=FILEX_COMMIT={hash}{}", if dirty { "+" } else { "" });
+    println!("cargo:rustc-env=FILEX_BUILT={secs}");
+    println!("cargo:rerun-if-env-changed=FILEX_STAMP_BUILD");
     // a new commit or a checkout rebuilds the stamp: HEAD, the branch it points at, packed refs
     // (refs live in the common dir when this is a worktree)
     if let Some(dir) = git(&["rev-parse", "--git-dir"]) {
@@ -51,7 +51,7 @@ fn build_info() {
 /// so they are left as they are.
 fn debug_stack() {
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") && std::env::var("OPT_LEVEL").as_deref() == Ok("0") {
-        println!("cargo:rustc-link-arg-bin=rustyfiles=/STACK:8388608");
+        println!("cargo:rustc-link-arg-bin=filex=/STACK:8388608");
     }
 }
 
@@ -72,9 +72,9 @@ fn delay_load() {
         "dwmapi", "dcomp", "dxgi", "d3d11", "dwrite", "pdh", "iphlpapi", "dxva2", "psapi", "wlanapi", "mpr", "powrprof", "d3dcompiler_47", "propsys",
         "oleacc", "mfplat", "setupapi", "cfgmgr32", "mf", "mfreadwrite", "wininet", "crypt32", "wintrust", "winhttp", "rstrtmgr", "secur32",
     ];
-    println!("cargo:rustc-link-arg-bin=rustyfiles=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=filex=delayimp.lib");
     for dll in LIBRARIES {
-        println!("cargo:rustc-link-arg-bin=rustyfiles=/DELAYLOAD:{dll}.dll");
+        println!("cargo:rustc-link-arg-bin=filex=/DELAYLOAD:{dll}.dll");
     }
 }
 
@@ -82,9 +82,9 @@ fn main() {
     build_info();
     delay_load();
     debug_stack();
-    println!("cargo:rerun-if-changed=rustyfiles.rc");
+    println!("cargo:rerun-if-changed=filex.rc");
     println!("cargo:rerun-if-changed=directlook.rc");
-    println!("cargo:rerun-if-changed=assets/rustyfiles.ico");
+    println!("cargo:rerun-if-changed=assets/filex.ico");
     println!("cargo:rerun-if-changed=assets/directlook.ico");
     // each exe gets its own name (Windows shows FileDescription in Open with / Task Manager)
     // The .rc files say 0.1.0 as a placeholder: the version resource (Task Manager, Properties →
@@ -98,10 +98,10 @@ fn main() {
         let commas = format!("{},{},{},0", nums.first().unwrap_or(&0), nums.get(1).unwrap_or(&0), nums.get(2).unwrap_or(&0));
         let out_assets = out.join("assets");
         let _ = std::fs::create_dir_all(&out_assets);
-        let _ = std::fs::copy(dir.join("assets/rustyfiles.ico"), out_assets.join("rustyfiles.ico"));
+        let _ = std::fs::copy(dir.join("assets/filex.ico"), out_assets.join("filex.ico"));
         let _ = std::fs::copy(dir.join("assets/directlook.ico"), out_assets.join("directlook.ico"));
-        // (DirectLook has no program of its own any more: it runs in rustyfiles.exe; directlook.exe is rf-launcher's small stub)
-        for (rc, bin) in [("rustyfiles.rc", "rustyfiles")] {
+        // (DirectLook has no program of its own any more: it runs in filex.exe; directlook.exe is rf-launcher's small stub)
+        for (rc, bin) in [("filex.rc", "filex")] {
             let text = std::fs::read_to_string(dir.join(rc)).expect("read .rc")
                 .replace("0,1,0,0", &commas)
                 .replace("\"0.1.0\"", &format!("\"{ver}\""));

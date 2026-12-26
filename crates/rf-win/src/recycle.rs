@@ -379,9 +379,9 @@ pub fn delete_by_keys(keys: &[String]) -> anyhow::Result<()> {
     anyhow::ensure!(found.len() <= keys.len(), "more items matched than were asked for");
     // Through the shell's file engine, told not to ask: our own dialog has asked already. The bin's "delete" verb asked again in a
     // window of its own whatever the flags said (seen 2026-12-03: SEE_MASK_FLAG_NO_UI did not keep it away), with no owner, so it
-    // could open behind rustyfiles and look like an empty, frozen dialog (issue 870). The engine's own progress window is left out
+    // could open behind filEx and look like an empty, frozen dialog (issue 870). The engine's own progress window is left out
     // too (FOF_SILENT): it still came up empty and frozen, as it opened on the shell thread, which does not paint while the engine
-    // works, and it took the foreground from rustyfiles (issue 870 again in 1.1.6; measured with the test below).
+    // works, and it took the foreground from filEx (issue 870 again in 1.1.6; measured with the test below).
     let aborted = unsafe {
         let root = Pidl(SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT.0 as u32, None)?);
         let children: Vec<*const ITEMIDLIST> = found.iter().map(|p| p.0 as *const _).collect();
@@ -516,7 +516,7 @@ fn user_dirs() -> anyhow::Result<(Vec<PathBuf>, bool)> {
         .collect();
     let mut complete = true;
     // a FAT or exFAT volume has no per-user bin folders: Windows puts the $I/$R files straight into X:\$Recycle.Bin (seen on an
-    // exFAT disk here, 2026-12-21), and the bin looked empty in rustyfiles while Explorer's was full (issue 4722)
+    // exFAT disk here, 2026-12-21), and the bin looked empty in filEx while Explorer's was full (issue 4722)
     let dirs: Vec<PathBuf> = letters
         .iter()
         .map(|&l| {

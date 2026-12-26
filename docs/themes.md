@@ -2,7 +2,7 @@
 
 A theme folder can change the interface font, text size, colours and icons of folders and files. Pick one in
 Settings › Appearance › Theme folder; "Open the themes folder" there shows where they live
-(`%APPDATA%\rustyfiles\themes\`, or the portable copy's own folder).
+(`%APPDATA%\filex\themes\`, or the portable copy's own folder).
 
 ```
 themes\
@@ -33,9 +33,9 @@ the built-in Inal Sans take precedence. For a family that is not installed, put 
 `.ttf` or `.otf` files directly in `fonts/` next to `theme.toml`. Include the weights
 you need, such as Regular and Bold. Only share fonts you have permission to redistribute.
 
-Rustyfiles reads the files in the background and loads matching faces into this process
+filEx reads the files in the background and loads matching faces into this process
 only. It does not install them in Windows or add them to the personal font picker.
-The first loaded version of a family stays in memory until exit. Restart rustyfiles
+The first loaded version of a family stays in memory until exit. Restart filEx
 after replacing its files or to use another version of the same family.
 Subfolders, links, font collections and unreadable files are skipped. The scan stops
 after 256 directory entries, 64 MiB of font data or 32 matching faces.
@@ -49,9 +49,9 @@ to use both personal settings again.
 
 ## Colours: `theme.toml`
 
-Two tables, `[dark]` and `[light]`, for rustyfiles' dark and light theme (one of them is enough).
+Two tables, `[dark]` and `[light]`, for filEx' dark and light theme (one of them is enough).
 Each key is one of the palette's colours, each value `#RRGGBB` or `#RRGGBBAA`. A colour you leave
-out keeps rustyfiles' own.
+out keeps filEx' own.
 
 ```toml
 [dark]
@@ -116,8 +116,8 @@ For a thumbnail before installation, the catalogue entry can carry an optional
 `preview` string containing `thumbnail:` followed by the hexadecimal bytes of a
 small JPEG (up to 64 KiB before encoding). Otherwise the store shows the colour
 strip. Keep the entire catalogue below 8 MiB. Test with a local
-`RUSTYFILES_THEMES_MANIFEST`, separate `RUSTYFILES_CONFIG_DIR` and unique
-`RUSTYFILES_INSTANCE`, then open `rustyfiles --settings=addons`.
+`FILEX_THEMES_MANIFEST`, separate `FILEX_CONFIG_DIR` and unique
+`FILEX_INSTANCE`, then open `filex --settings=addons`.
 
 ## Icons: `icons\`
 
@@ -136,7 +136,7 @@ this theme folder's pictures win and the pack fills what this folder does not de
 
 ## Themes from the community
 
-People share their themes in the theme-sharing channel of the [rustyfiles Discord](https://discord.gg/rustyfiles).
+People share their themes in the theme-sharing channel of the [filEx Discord](https://github.com/bichanpoudel/filEx/issues).
 Each theme goes in its own folder under `themes\` and pick it in Settings › Appearance › Theme folder.
 
 - [Catppuccin](https://discord.com/channels/1568794266015244319/1579612608552636537/1579626855357612043)

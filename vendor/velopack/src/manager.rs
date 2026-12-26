@@ -17,7 +17,7 @@ use crate::{
 /// Sent on the progress channel of [`UpdateManager::download_updates`] when the delta packages have
 /// arrived and the full package is being built from them: that step reports no percent of its own
 /// and can take a minute, so the caller can say the update is being prepared instead of leaving
-/// the last download percent standing (rustyfiles issue 3319).
+/// the last download percent standing (filEx issue 3319).
 pub const PROGRESS_PREPARING: i16 = -1;
 
 /// Configure how the update process should wait before applying updates.
@@ -507,7 +507,7 @@ impl UpdateManager {
             let partial_file = delta_file.with_extension("partial");
 
             info!("Downloading delta package: '{}'", delta.FileName);
-            // rustyfiles: each delta's own download progress goes into the overall 0-70 (it was None, so a single delta showed 0%
+            // filEx: each delta's own download progress goes into the overall 0-70 (it was None, so a single delta showed 0%
             // until it had arrived, minutes on a slow line: a Discord report, "stuck at 0% for ~10 minutes, then suddenly ready")
             let count = update.DeltasToTarget.len().max(1) as f64;
             let forward = progress.clone().map(|overall| {
@@ -722,7 +722,7 @@ pub(crate) fn local_path_to_asset(manifest: &Manifest, path: &Path) -> VelopackA
     }
 }
 
-/// An update as rustyfiles' own code takes it, from a local feed, into a scratch install (rustyfiles' own test, for changes of
+/// An update as filEx' own code takes it, from a local feed, into a scratch install (filEx' own test, for changes of
 /// the zip crate; ignored, the user's real install is never touched). `RF_TEST_FEED` is a folder with `releases.win.json` and the
 /// packages of version B (full, and a delta from A when `RF_TEST_DELTA` is set); `RF_TEST_FROM` is version A's `-full.nupkg`;
 /// `RF_TEST_UPDATE_EXE` is an `Update.exe` that can run `patch` (the delta path needs one). Checks, downloads (by delta or whole),

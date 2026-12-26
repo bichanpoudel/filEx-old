@@ -1,6 +1,6 @@
-//! rustyfiles as the Open / Save dialog of other apps (see crates/rf-dialog). The DLL in the
-//! app starts `rustyfiles --pick <pipe>`; we read its request from the pipe, open a normal
-//! rustyfiles window with a strip at the bottom (name, file type, OK / Cancel) and write the
+//! filEx as the Open / Save dialog of other apps (see crates/rf-dialog). The DLL in the
+//! app starts `filex --pick <pipe>`; we read its request from the pipe, open a normal
+//! filEx window with a strip at the bottom (name, file type, OK / Cancel) and write the
 //! answer back. Opening a file in that window (double click, Enter) picks it.
 
 use std::cell::{Cell, RefCell};
@@ -14,7 +14,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use rf_core::Location;
-use rustyfiles_dialog::proto::{Mode, Request, Response, first_ext, read_msg, write_msg};
+use filex_dialog::proto::{Mode, Request, Response, first_ext, read_msg, write_msg};
 
 use crate::folder_view::FolderView;
 use crate::settings::DialogPlacement;
@@ -25,7 +25,7 @@ use crate::workspace::Workspace;
 /// Single-instance message: "pick this pipe's request".
 pub const PICK_PREFIX: &str = "\u{1}pick:";
 
-/// At most this many folders of rustyfiles' windows come into the dialog as tabs.
+/// At most this many folders of filEx' windows come into the dialog as tabs.
 const MORE_TABS: usize = 12;
 
 pub struct PickSession {
@@ -72,7 +72,7 @@ impl PickSession {
         self.req.mode == Mode::Folder
     }
 
-    /// Written right here, before the window closes: when rustyfiles was started only for this
+    /// Written right here, before the window closes: when filEx was started only for this
     /// dialog it quits with its last window, and an answer left to another thread could be lost.
     /// The app is already waiting to read, so the write doesn't block.
     fn answer(&self, resp: Response) {
@@ -102,11 +102,11 @@ impl Drop for PickSession {
     }
 }
 
-/// Whether `pipe` is a dialog's pipe as the dialog DLL names it: `\\.\pipe\rustyfiles-pick-` and then only letters, digits and dashes.
+/// Whether `pipe` is a dialog's pipe as the dialog DLL names it: `\\.\pipe\filex-pick-` and then only letters, digits and dashes.
 /// Anything else is not opened (a private security report: `--pick \\host\share\x` opened a file on another PC, sending it this user's
 /// credentials, and any local path could be opened).
 fn is_pick_pipe(pipe: &str) -> bool {
-    const PREFIX: &str = r"\\.\pipe\rustyfiles-pick-";
+    const PREFIX: &str = r"\\.\pipe\filex-pick-";
     pipe.len() > PREFIX.len()
         && pipe.len() < 200
         && pipe[..PREFIX.len()].eq_ignore_ascii_case(PREFIX)
@@ -133,7 +133,7 @@ pub fn begin(pipe: String, cx: &mut App) {
     .detach();
 }
 
-/// Whether the app that asked takes a folder from its Open dialog too (`rustyfiles_dialog::proto::folder_label_from`).
+/// Whether the app that asked takes a folder from its Open dialog too (`filex_dialog::proto::folder_label_from`).
 fn takes_folders(req: &Request) -> bool {
     req.mode == Mode::Open && !req.folder_label.trim().is_empty()
 }
@@ -155,14 +155,14 @@ pub(crate) fn folder_choice(takes: bool, sel: &[(PathBuf, bool)], typed: &str, d
 /// Writes `Settings::dialog_windows_apps` to the file the dialog DLL reads (issue 371). Off the interface's thread.
 pub(crate) fn mirror_windows_apps(apps: Vec<String>) {
     std::thread::spawn(move || {
-        let Some(path) = rustyfiles_dialog::proto::windows_apps_path() else { return };
+        let Some(path) = filex_dialog::proto::windows_apps_path() else { return };
         if apps.is_empty() && !path.exists() {
             return;
         }
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        if let Err(e) = std::fs::write(&path, rustyfiles_dialog::proto::windows_apps_text(&apps)) {
+        if let Err(e) = std::fs::write(&path, filex_dialog::proto::windows_apps_text(&apps)) {
             log::warn!("dialog app list: {e}");
         }
     });
@@ -392,10 +392,10 @@ mod pasted_text_tests {
 mod size_tests {
     #[test]
     fn only_a_dialogs_pipe_is_opened() {
-        assert!(super::is_pick_pipe(r"\\.\pipe\rustyfiles-pick-1234-0-0123456789abcdef0123456789abcdef"));
+        assert!(super::is_pick_pipe(r"\\.\pipe\filex-pick-1234-0-0123456789abcdef0123456789abcdef"));
         assert!(!super::is_pick_pipe(r"\\host\share\x"));
         assert!(!super::is_pick_pipe(r"C:\Users\me\secret.txt"));
-        assert!(!super::is_pick_pipe(r"\\.\pipe\rustyfiles-pick-..\x"));
+        assert!(!super::is_pick_pipe(r"\\.\pipe\filex-pick-..\x"));
         assert!(!super::is_pick_pipe(r"\\.\pipe\other"));
     }
 
@@ -445,7 +445,7 @@ mod size_tests {
 /// the app named no folder itself (only a default), the folder it was last finished in comes before that default. Pure.
 ///
 /// WHY (HANO on Discord, 2026-12-05: "possible to have the file save the previous folder for open and save dialogs?"). Windows' own
-/// dialog keeps, per program, the folder it was last used in, and starts there when the program asks for no folder. rustyfiles'
+/// dialog keeps, per program, the folder it was last used in, and starts there when the program asks for no folder. filEx'
 /// window read that memory (the DLL's `GetFolder` fallback) but a pick made in it never updated it, so an app kept opening where
 /// Windows' dialog had last been, days ago.
 fn start_folders(pinned: Option<String>, last: Option<String>, req: &Request) -> Vec<String> {
@@ -500,7 +500,7 @@ fn open_window(pipe: File, req: Request, cx: &mut App) {
         window_background: crate::theme::window_material(WindowBackgroundAppearance::MicaBackdrop),
         ..gpui_kit::component::TitleBar::window_options()
     };
-    // the folders open in rustyfiles' own windows come along as tabs (issue 226), after the one the dialog starts in
+    // the folders open in filEx' own windows come along as tabs (issue 226), after the one the dialog starts in
     let start_path = start.path().map(Path::to_path_buf);
     let others: Vec<PathBuf> = crate::workspace::open_folders(cx)
         .into_iter()
@@ -742,7 +742,7 @@ fn open_window(pipe: File, req: Request, cx: &mut App) {
 
 /// Whether the picker's startup retry loop should keep pulling the dialog back to the front.
 /// Stops once the picker itself or another window of our own process (such as a newly opened
-/// RustyFiles window from "Open in New Window", issue 658) already holds the foreground.
+/// filEx window from "Open in New Window", issue 658) already holds the foreground.
 fn should_retry_picker_front(picker_hwnd: isize, front_hwnd: isize, front_is_our_app: bool) -> bool {
     picker_hwnd != 0 && front_hwnd != picker_hwnd && !front_is_our_app
 }
@@ -752,10 +752,10 @@ mod front_retry_tests {
     use super::should_retry_picker_front;
 
     #[test]
-    fn stops_retrying_once_picker_or_another_rustyfiles_window_is_in_front() {
+    fn stops_retrying_once_picker_or_another_filex_window_is_in_front() {
         assert!(!should_retry_picker_front(0, 100, false), "invalid picker hwnd");
         assert!(!should_retry_picker_front(42, 42, true), "picker itself is foreground");
-        assert!(!should_retry_picker_front(42, 99, true), "another RustyFiles window is foreground");
+        assert!(!should_retry_picker_front(42, 99, true), "another filEx window is foreground");
         assert!(should_retry_picker_front(42, 99, false), "host app or another app is foreground");
         assert!(should_retry_picker_front(42, 0, false), "nothing is foreground");
     }
@@ -1452,7 +1452,7 @@ mod tests {
 
     #[test]
     fn a_folder_typed_as_the_name_gives_the_save_name_back() {
-        use rustyfiles_dialog::proto::{Filter, Mode, Request};
+        use filex_dialog::proto::{Filter, Mode, Request};
         let filter = |name: &str, spec: &str| Filter { name: name.into(), spec: spec.into() };
         let save = Request {
             mode: Mode::Save,
@@ -1504,7 +1504,7 @@ mod tests {
     #[test]
     fn address_file_action_handles_open_save_and_folder_modes() {
         use super::{AddressFileAction, address_file_action};
-        use rustyfiles_dialog::proto::Mode;
+        use filex_dialog::proto::Mode;
 
         let xpi = PathBuf::from(r"C:\Users\tb\Documents\firefox-extensions\Picket Domain Router-2.0.3.xpi");
         let zip = PathBuf::from(r"C:\Users\tb\archive.zip");
@@ -1526,21 +1526,21 @@ mod tests {
     }
 }
 
-/// Appends a line to `%LOCALAPPDATA%/rustyfiles/dialog.log` (where the dialog DLL logs).
+/// Appends a line to `%LOCALAPPDATA%/filex/dialog.log` (where the dialog DLL logs).
 fn dialog_log(line: &str) {
     use std::io::Write;
     let Some(dir) = std::env::var_os("LOCALAPPDATA") else { return };
-    let path = PathBuf::from(dir).join("rustyfiles").join("dialog.log");
+    let path = PathBuf::from(dir).join("filex").join("dialog.log");
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(&path) {
-        let _ = writeln!(f, "{secs} rustyfiles[{}] app {} {line}", std::process::id(), env!("CARGO_PKG_VERSION"));
+        let _ = writeln!(f, "{secs} filEx[{}] app {} {line}", std::process::id(), env!("CARGO_PKG_VERSION"));
     }
 }
 
 #[cfg(test)]
 mod start_folder_tests {
     use super::{finished_folder, start_folders};
-    use rustyfiles_dialog::proto::{Mode, Request};
+    use filex_dialog::proto::{Mode, Request};
     use std::path::PathBuf;
 
     fn req(folder: Option<&str>, from_app: Option<bool>) -> Request {

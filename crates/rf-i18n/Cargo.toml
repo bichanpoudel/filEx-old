@@ -3,7 +3,7 @@ name = "rf-i18n"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "rustyfiles' interface languages: the t! macro, the English table and the embedded locales"
+description = "filex' interface languages: the t! macro, the English table and the embedded locales"
 
 [features]
 # Each test thread keeps its own active language (rf-app's tests switch languages in parallel; see TEST_ACTIVE in lib.rs).

@@ -170,7 +170,7 @@ impl DesktopView {
                         Ok(Some(MenuOutcome::Rename)) => v.rename_from_menu(cx),
                         Ok(Some(MenuOutcome::Invoked(_))) => v.refresh(cx),
                         Ok(Some(MenuOutcome::OpenLocation(target))) => {
-                            crate::dock::actions::run_rustyfiles(crate::dock::actions::show_in_folder_args(&target));
+                            crate::dock::actions::run_filex(crate::dock::actions::show_in_folder_args(&target));
                         }
                         _ => {}
                     });
@@ -239,7 +239,7 @@ impl DesktopView {
                     ExtraItem { id: DESKTOP_MENU_REFRESH, label: t!("Yenile\tCtrl+R").into(), enabled: true },
                     ExtraItem { id: DESKTOP_MENU_DISPLAY, label: t!("Görüntü ayarları").into(), enabled: true },
                     ExtraItem { id: DESKTOP_MENU_PERSONALIZE, label: t!("Kişiselleştir").into(), enabled: true },
-                    ExtraItem { id: DESKTOP_MENU_OPEN_IN_RF, label: t!("rustyfiles'ta aç").into(), enabled: true },
+                    ExtraItem { id: DESKTOP_MENU_OPEN_IN_RF, label: t!("filEx'ta aç").into(), enabled: true },
                 ];
                 let (tx, rx) = oneshot::channel();
                 rf_win::sta::run_menu(move |owner| {
@@ -339,7 +339,7 @@ impl DesktopView {
                     BgCmd::NextBackground => Item::action(t!("Sonraki masaüstü arka planı"), icon(L::SkipForward), act(&me, |v, _, _| v.next_background())),
                     BgCmd::Personalize => Item::action(t!("Kişiselleştir"), icon(L::Palette), act(&me, |v, _, _| v.open_settings_page("ms-settings:personalization"))),
                     // (not at the top level: see `more_prefix`)
-                    BgCmd::OpenInRustyfiles => own_more_item(&me, BgCmd::OpenInRustyfiles),
+                    BgCmd::OpenInFilex => own_more_item(&me, BgCmd::OpenInFilex),
                 }
                 .enabled(enabled),
             })
@@ -415,7 +415,7 @@ fn sort_label(k: SortName) -> &'static str {
 /// A command of ours that lives inside "more options" (not at the top level of the empty desktop's menu).
 fn own_more_item(me: &Me, cmd: BgCmd) -> Item {
     match cmd {
-        BgCmd::OpenInRustyfiles => Item::action(t!("rustyfiles'ta aç"), icon(L::FolderOpen), act(me, |v, _, cx| v.open_desktop_folder(cx))),
+        BgCmd::OpenInFilex => Item::action(t!("filEx'ta aç"), icon(L::FolderOpen), act(me, |v, _, cx| v.open_desktop_folder(cx))),
         // (only the command above is ever put there: `menu_plan::more_prefix`)
         _ => Item::action("", MenuIcon::None, |_, _| {}).enabled(false),
     }
@@ -537,9 +537,9 @@ fn invoke_shell(me: &Me, session: u64, id: u32, cx: &mut App) {
             Ok(Some(MenuOutcome::Rename)) => v.rename_from_menu(cx),
             // what the shell did (a deletion, a new item) is seen by the folder watcher; a list again does no harm
             Ok(Some(MenuOutcome::Invoked(_))) => v.refresh(cx),
-            // a shortcut's "Open file location": its target in a rustyfiles window, selected (Windows' own opened File Explorer first)
+            // a shortcut's "Open file location": its target in a filEx window, selected (Windows' own opened File Explorer first)
             Ok(Some(MenuOutcome::OpenLocation(target))) => {
-                crate::dock::actions::run_rustyfiles(crate::dock::actions::show_in_folder_args(&target));
+                crate::dock::actions::run_filex(crate::dock::actions::show_in_folder_args(&target));
             }
             _ => {}
         });

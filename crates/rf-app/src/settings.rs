@@ -128,9 +128,9 @@ impl SettingsExt for Settings {
         }, Ordering::Relaxed);
         *ICON_PACK.get_or_init(|| parking_lot::RwLock::new(String::new())).write() = self.icon_theme_pack.clone();
         // the card's busy-then-CPU move of Auto is the window layer's policy, and it is off until asked; a chosen Gpu or Cpu is applied now
-        // (the interface moves within half a second), an explicit RUSTYFILES_RENDERER wins (debugging)
+        // (the interface moves within half a second), an explicit FILEX_RENDERER wins (debugging)
         gpui_platform_windows::hybrid::set_auto_policy(true);
-        if std::env::var_os("RUSTYFILES_RENDERER").is_none() {
+        if std::env::var_os("FILEX_RENDERER").is_none() {
             gpui_platform_windows::hybrid::set_mode(renderer_mode(self.renderer, crate::background::DOCK_PROCESS.load(Ordering::Relaxed)));
         }
     }
@@ -154,9 +154,9 @@ pub(crate) fn renderer_mode(pref: RendererPref, dock: bool) -> gpui_platform_win
     }
 }
 
-/// What `RUSTYFILES_RENDERER` (`auto`, `gpu`, `cpu`: a try or a debugging run) says, if it is set to one of them.
+/// What `FILEX_RENDERER` (`auto`, `gpu`, `cpu`: a try or a debugging run) says, if it is set to one of them.
 fn env_renderer_pref() -> Option<RendererPref> {
-    match std::env::var("RUSTYFILES_RENDERER").ok()?.trim().to_ascii_lowercase().as_str() {
+    match std::env::var("FILEX_RENDERER").ok()?.trim().to_ascii_lowercase().as_str() {
         "auto" => Some(RendererPref::Auto),
         "gpu" => Some(RendererPref::Gpu),
         "cpu" => Some(RendererPref::Cpu),
@@ -173,7 +173,7 @@ fn text_renderer_pref(text: &str) -> RendererPref {
     }
 }
 
-/// The mode to start in: `RUSTYFILES_RENDERER`, else the setting. Asked before the platform starts (the first window's device is
+/// The mode to start in: `FILEX_RENDERER`, else the setting. Asked before the platform starts (the first window's device is
 /// made by it), so it reads the file itself, and only for that one key.
 pub fn start_renderer_mode(dock: bool) -> gpui_platform_windows::hybrid::RendererMode {
     let pref = env_renderer_pref().unwrap_or_else(|| path().and_then(|p| std::fs::read_to_string(p).ok()).map_or(RendererPref::Auto, |t| text_renderer_pref(&t)));
@@ -1113,21 +1113,21 @@ theme = \"dark\"
     }
 
     #[test]
-    fn statusbar_media_duration_defaults_off_and_round_trips() {
-        assert!(!Settings::default().statusbar_media_duration);
+    fn statusbar_media_duration_defaults_on_and_round_trips() {
+        assert!(Settings::default().statusbar_media_duration);
 
         let empty: Settings = toml::from_str("").unwrap();
-        assert!(!empty.statusbar_media_duration);
+        assert!(empty.statusbar_media_duration);
 
         let legacy = Settings::parse_lenient("theme = \"dark\"\n").unwrap();
-        assert!(!legacy.statusbar_media_duration);
+        assert!(legacy.statusbar_media_duration);
 
-        let on = Settings { statusbar_media_duration: true, ..Default::default() };
+        let on = Settings { statusbar_media_duration: false, ..Default::default() };
         let text = toml::to_string_pretty(&on).unwrap();
         let back: Settings = toml::from_str(&text).unwrap();
-        assert!(back.statusbar_media_duration);
+        assert!(!back.statusbar_media_duration);
         let lenient_back = Settings::parse_lenient(&text).unwrap();
-        assert!(lenient_back.statusbar_media_duration);
+        assert!(!lenient_back.statusbar_media_duration);
     }
 
     #[test]
@@ -1158,7 +1158,7 @@ theme = \"dark\"
 /// so it never competes with opening the window.
 fn sync_name_index(on: bool, excluded: &[String], hard_drives: bool, drives: &[String], clouds: &[String]) {
     use std::sync::atomic::{AtomicU8, Ordering};
-    // DirectLook reads these settings too: the index is rustyfiles' (a second indexer would walk
+    // DirectLook reads these settings too: the index is filEx' (a second indexer would walk
     // every drive again and write the same index files)
     if crate::background::side_process() {
         return;
@@ -1220,18 +1220,18 @@ fn sync_name_index(on: bool, excluded: &[String], hard_drives: bool, drives: &[S
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(delay));
         // extra instances (tests, the speed test's) leave it to the main one
-        // (RUSTYFILES_INDEX=1 indexes there too, for testing)
-        let extra = (std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_some() || std::env::var_os("RUSTYFILES_INSTANCE").is_some()) && std::env::var_os("RUSTYFILES_INDEX").is_none();
-        if STATE.load(Ordering::Relaxed) != 2 || std::env::var_os("RUSTYFILES_NO_INDEX").is_some() || extra {
+        // (FILEX_INDEX=1 indexes there too, for testing)
+        let extra = (std::env::var_os("FILEX_MULTI_INSTANCE").is_some() || std::env::var_os("FILEX_INSTANCE").is_some()) && std::env::var_os("FILEX_INDEX").is_none();
+        if STATE.load(Ordering::Relaxed) != 2 || std::env::var_os("FILEX_NO_INDEX").is_some() || extra {
             return;
         }
         // a copy with its own settings folder (tests, portable) keeps its index there too
-        let dir = match std::env::var_os("RUSTYFILES_CONFIG_DIR").map(std::path::PathBuf::from).or_else(rf_win::portable::data_dir) {
+        let dir = match std::env::var_os("FILEX_CONFIG_DIR").map(std::path::PathBuf::from).or_else(rf_win::portable::data_dir) {
             Some(cfg) => cfg.join("index"),
-            None => std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, std::path::PathBuf::from).join("rustyfiles").join("index"),
+            None => std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, std::path::PathBuf::from).join("filex").join("index"),
         };
-        // RUSTYFILES_INDEX_ROOTS="E:\;F:\" picks the roots (testing)
-        let roots = match std::env::var("RUSTYFILES_INDEX_ROOTS") {
+        // FILEX_INDEX_ROOTS="E:\;F:\" picks the roots (testing)
+        let roots = match std::env::var("FILEX_INDEX_ROOTS") {
             Ok(v) => v.split(';').filter(|s| !s.is_empty()).map(std::path::PathBuf::from).collect(),
             // the drives picked one by one (empty: the automatic set — every local fixed
             // NTFS/ReFS drive, plus hard drives per the setting; network drives only when
@@ -1547,14 +1547,14 @@ dock_own_notifications = 3
         assert!(!Settings::parse_lenient(&toml::to_string_pretty(&custom).unwrap()).unwrap().this_pc_opens_home);
     }
 
-    /// The panes' own Back and Up buttons are a new way of the strip: off until the user turns them on, and kept once on.
+    /// The panes' own Back and Up buttons are on in filEx, and stay off once turned off.
     #[test]
-    fn pane_nav_buttons_default_off_and_round_trip() {
-        assert!(!Settings::default().pane_nav_buttons);
+    fn pane_nav_buttons_default_on_and_round_trip() {
+        assert!(Settings::default().pane_nav_buttons);
         let older = Settings::parse_lenient("theme = \"dark\"\n").unwrap();
-        assert!(!older.pane_nav_buttons);
-        let custom = Settings { pane_nav_buttons: true, ..Default::default() };
-        assert!(Settings::parse_lenient(&toml::to_string_pretty(&custom).unwrap()).unwrap().pane_nav_buttons);
+        assert!(older.pane_nav_buttons);
+        let custom = Settings { pane_nav_buttons: false, ..Default::default() };
+        assert!(!Settings::parse_lenient(&toml::to_string_pretty(&custom).unwrap()).unwrap().pane_nav_buttons);
     }
 
     /// The ".." row is a new way of the list: off until the user turns it on, and kept once on.
@@ -1635,15 +1635,15 @@ dock_own_notifications = 3
         assert!(parsed.vertical_tabs_collapsed);
     }
 
-    /// The card under a dual-pane tab is a new way of the tab bar: off until the user turns it on, and kept once on.
+    /// The card under a dual-pane tab is on in filEx, and stays off once turned off.
     #[test]
-    fn dual_pane_tab_card_defaults_off_and_round_trips() {
-        assert!(!Settings::default().dual_pane_tab_card);
+    fn dual_pane_tab_card_defaults_on_and_round_trips() {
+        assert!(Settings::default().dual_pane_tab_card);
         let older = Settings::parse_lenient("theme = \"dark\"
 ").unwrap();
-        assert!(!older.dual_pane_tab_card);
-        let custom = Settings { dual_pane_tab_card: true, ..Default::default() };
-        assert!(Settings::parse_lenient(&toml::to_string_pretty(&custom).unwrap()).unwrap().dual_pane_tab_card);
+        assert!(older.dual_pane_tab_card);
+        let custom = Settings { dual_pane_tab_card: false, ..Default::default() };
+        assert!(!Settings::parse_lenient(&toml::to_string_pretty(&custom).unwrap()).unwrap().dual_pane_tab_card);
     }
 
     #[test]
